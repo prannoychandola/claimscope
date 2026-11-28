@@ -1,30 +1,30 @@
 # 🔎 ClaimScope
 
-### Local-first scientific evidence retrieval for claim review
+### Scientific evidence retrieval for claim review
 
 **Inspect evidence, not just citations.**
 
 > ClaimScope retrieves passages that may be relevant to a scientific claim and leaves support or contradiction judgments to a human reviewer. It is a research prototype, not an automatic fact-checker.
 
-[View the GitHub repository](https://github.com/prannoychandola/claimscope) · [View benchmark report](benchmarks/scifact-dev-2026-11-12.md) · [View CI checks](https://github.com/prannoychandola/claimscope/actions)
+[🌐 Try the live browser demo](https://prannoychandola.github.io/claimscope/) · [View the GitHub repository](https://github.com/prannoychandola/claimscope) · [View benchmark report](benchmarks/scifact-dev-2026-11-12.md) · [View CI checks](https://github.com/prannoychandola/claimscope/actions)
 
 ## 📖 Overview
 
-Scientific claims are easier to review when the sources behind them are surfaced directly. ClaimScope provides a small local web app for exploring evidence candidates, plus reproducible BM25 and TF-IDF retrieval baselines evaluated on the SciFact development split.
+Scientific claims are easier to review when the sources behind them are surfaced directly. ClaimScope provides a browser demo for exploring evidence candidates, a local Python web app, and reproducible BM25 and TF-IDF retrieval baselines evaluated on the SciFact development split.
 
-The interactive demo uses a fictional six-passage corpus. The SciFact evaluator is a separate command-line tool and measures evidence-document retrieval only. Neither component predicts whether evidence supports or refutes a claim.
+The live and local interactive demos use a fictional six-passage corpus. The SciFact evaluator is a separate command-line tool and measures evidence-document retrieval only. Neither demo nor evaluator predicts whether evidence supports or refutes a claim.
 
 ## ✨ Features
 
-- 🔎 Search a claim against the local demo corpus with BM25.
+- 🔎 Search a claim against the demo corpus with BM25, in the browser or through the local app.
 - 🧾 Inspect ranked passage candidates and their retrieval signals.
 - 👤 Mark passages for human review as supports, contradicts, partial, or insufficient.
 - 📊 Compare BM25 and unigram TF-IDF on the SciFact development split.
 - 🧪 Run unit and HTTP integration checks, plus a demo-fixture evaluation.
-- 🔐 Run locally without API keys, paid models, remote inference, or saved claims.
+- 🔐 The browser demo makes searches on-device; no account, API key, remote inference, or saved claims are used.
 - ⚖️ Keep dataset attribution separate from the MIT license for the project code.
 
-The demo papers, claims, values, and labels are fictional test fixtures. They are not scientific sources and their scores are not empirical research results.
+The demo papers, claims, values, and labels are fictional interface fixtures. They are not scientific sources and their scores are not empirical research results. The browser demo's review labels are temporary and disappear when the page is closed or refreshed.
 
 ## 🛠️ Technology Stack
 
@@ -35,16 +35,20 @@ The demo papers, claims, values, and labels are fictional test fixtures. They ar
 | Retrieval | In-repository BM25 and unigram TF-IDF implementations |
 | Interface | HTML, CSS, and vanilla JavaScript |
 | Evaluation | SciFact dev split; Recall@k and MRR@k |
+| Deployment | GitHub Pages and GitHub Actions |
 | Tests | Python `unittest` and GitHub Actions |
 
-No third-party Python packages are required for the demo or checks.
+No third-party Python packages are required for the local demo or checks.
 
 ## 🧭 Architecture
 
-The local interface sends a claim to the Python server. BM25 returns candidate passages from the fictional demo corpus; a relevance score is only a retrieval signal and is not a support verdict. SciFact evaluation runs separately over its abstract corpus.
+The live browser demo loads the fictional fixture corpus and ranks it locally in the browser. The local interface sends a claim to the Python server, which returns BM25 candidates. In both demos, relevance is only a retrieval signal and not a support verdict. SciFact evaluation runs separately over its abstract corpus.
 
 ```text
-Interactive demo
+Live demo
+Browser UI → In-browser BM25 → Fictional passages → Human review
+
+Local demo
 Browser UI → Local HTTP API → BM25 retrieval → Fictional passages → Human review
 
 Benchmark
@@ -57,9 +61,10 @@ SciFact claims + abstracts → BM25 / TF-IDF → Ranked documents → Recall@k /
 claimscope/
 ├── app.py                         Local demo server and search API
 ├── retrieval.py                   BM25 and TF-IDF implementations
-├── static/                        Browser interface
+├── static/                        Local app browser interface
+├── web/                           GitHub Pages browser demo
 ├── data/
-│   ├── demo_corpus.json           Fictional passages for the demo
+│   ├── demo_corpus.json           Fictional passages for both demos
 │   ├── eval_queries.json          Fictional evaluator examples
 │   └── SCIFACT_DATA.md            Dataset terms and attribution notes
 ├── scripts/
@@ -67,14 +72,20 @@ claimscope/
 │   └── evaluate_scifact.py        SciFact retrieval evaluation
 ├── tests/                          Retrieval and HTTP checks
 ├── benchmarks/                     SciFact dev report and metrics
-├── .github/workflows/tests.yml     Automated checks on Python 3.10, 3.12, 3.13
+├── .github/workflows/
+│   ├── pages.yml                  Publish the browser demo
+│   └── tests.yml                  Automated checks on Python 3.10, 3.12, 3.13
 ├── requirements.txt                No third-party dependencies
 └── README.md
 ```
 
-## 🚀 Run Locally
+## 🚀 Try the Live Demo
 
-Python 3.10 or newer is required. The demo uses only the standard library.
+Open [prannoychandola.github.io/claimscope](https://prannoychandola.github.io/claimscope/). The hosted page runs the BM25 search in your browser using the fictional six-passage corpus. No query or review label is sent to a server or saved.
+
+## 🖥️ Run Locally
+
+Python 3.10 or newer is required. The local demo uses only the standard library.
 
 **Windows PowerShell**
 
@@ -88,7 +99,7 @@ py -3 app.py
 python3 app.py
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with `Ctrl+C`. The demo searches only the fictional six-passage corpus. Claims and review labels are not saved.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with `Ctrl+C`. The local demo searches only the fictional six-passage corpus. Claims and review labels are not saved.
 
 ## 🧪 Checks
 
@@ -132,7 +143,7 @@ ClaimScope's code is released under the [MIT License](LICENSE). SciFact has sepa
 
 BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The current implementation has no stemming, dense embeddings, reranker, or entailment model. A high retrieval score means lexical relevance, not that a passage supports a claim.
 
-The browser UI is a local prototype. Review labels are not persisted. Benchmark scores are from the dev split and have no confidence intervals or significance tests. The official SciFact test labels are not public.
+The live browser page and local app both use fictional demo passages. Review labels are not persisted. Benchmark scores are from the dev split and have no confidence intervals or significance tests. The official SciFact test labels are not public.
 
 ## 👨‍💻 Author
 

@@ -91,10 +91,8 @@ class BM25Retriever:
 
 class TfidfRetriever:
     def __init__(self, documents: list[tuple[str, str]]):
-        if not documents:
-            raise ValueError("At least one document is required")
-        self.ids = [str(doc_id) for doc_id, _ in documents]
-        self.tokens = [tokenize(text) for _, text in documents]
+        self.ids, texts = _validate_documents(documents)
+        self.tokens = [tokenize(text) for text in texts]
         self.document_frequency: Counter[str] = Counter()
         for tokens in self.tokens:
             self.document_frequency.update(set(tokens))
@@ -134,7 +132,7 @@ class TfidfRetriever:
             coverage = len(common) / max(len(unique_terms), 1)
             scored.append(RetrievalHit(doc_id, score, coverage))
         scored.sort(key=lambda hit: (-hit.score, hit.doc_id))
-        return scored[:max(1, min(int(top_k), 100))]
+        return scored[:_validate_top_k(top_k)]
 
 
 

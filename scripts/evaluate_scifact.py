@@ -150,11 +150,12 @@ def _timed(factory):
 
 
 def profile_corpus_sizes(documents: list[tuple[str, str]], queries: list[dict], dense_model=None) -> dict:
+    shuffled_documents = random.Random(42).sample(documents, len(documents))
     sizes = sorted(set(size for size in (100, 1000, len(documents)) if size <= len(documents)))
     report = {}
     sample_queries = queries[:min(30, len(queries))]
     for size in sizes:
-        subset = documents[:size]
+        subset = shuffled_documents[:size]
         methods = {
             "BM25": lambda: BM25Retriever(subset),
             "TF-IDF": lambda: TfidfRetriever(subset),
@@ -180,7 +181,7 @@ def profile_corpus_sizes(documents: list[tuple[str, str]], queries: list[dict], 
     return {
         "sizes": report,
         "memory_note": "Python-traced peak heap for retriever construction; excludes native library allocations and model weights.",
-        "query_note": f"Latency measured on the first {len(sample_queries)} evaluation queries; hardware and model/device affect results.",
+        "query_note": f"Latency measured on the first {len(sample_queries)} evaluation queries against deterministic seeded nested corpus samples; hardware and model/device affect results.",
     }
 
 
@@ -257,6 +258,8 @@ def main() -> None:
     tfidf, tfidf_build, tfidf_heap = _timed(lambda: TfidfRetriever(documents))
     methods = {"BM25": (bm25, None, bm25_build, bm25_heap), "TF-IDF": (tfidf, None, tfidf_build, tfidf_heap)}
     dense_model = None
+    model_load_seconds = 0.0
+    sentence_transformers_version = None
     if args.include_neural:
         try:
             import sentence_transformers
@@ -271,11 +274,6 @@ def main() -> None:
         methods["Hybrid RRF"] = (hybrid, None, dense_build, dense_heap)
     reranker = None
     rerank_model_load_seconds = 0.0
-    if args.include_neural:
-        model_load_seconds = model_load_seconds
-    else:
-        model_load_seconds = 0.0
-        sentence_transformers_version = None
     if args.rerank:
         reranker, rerank_model_load_seconds, _reranker_heap = _timed(lambda: CrossEncoderReranker(args.cross_encoder_model))
         methods["Hybrid RRF + CrossEncoder"] = (hybrid, reranker, 0.0, _reranker_heap)

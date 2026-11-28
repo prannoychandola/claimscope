@@ -32,13 +32,13 @@ The demo papers, claims, values, and labels are fictional interface fixtures. Th
 |---|---|
 | Language | Python 3.10+ |
 | Server | Python standard-library `http.server` |
-| Retrieval | In-repository BM25 and unigram TF-IDF implementations |
+| Retrieval | BM25, unigram TF-IDF, optional Sentence Transformer dense embeddings, reciprocal-rank fusion, optional cross-encoder reranking |
 | Interface | HTML, CSS, and vanilla JavaScript |
 | Evaluation | SciFact dev split; Recall@k and MRR@k |
 | Deployment | GitHub Pages and GitHub Actions |
 | Tests | Python `unittest` and GitHub Actions |
 
-No third-party Python packages are required for the local demo or checks.
+No third-party Python packages are required for the live/local BM25 demo or standard test suite. For neural experiments, install the pinned optional dependency with `python -m pip install -r requirements-dense.txt`; the selected embedding and reranker models download on first run.
 
 ## 🧭 Architecture
 
@@ -76,6 +76,7 @@ claimscope/
 │   ├── pages.yml                  Publish the browser demo
 │   └── tests.yml                  Automated checks on Python 3.10, 3.12, 3.13
 ├── requirements.txt                No third-party dependencies
+├── requirements-dense.txt          Pinned optional neural retrieval dependency
 └── README.md
 ```
 
@@ -133,6 +134,12 @@ This run used 5,183 abstracts and 188 evidence-bearing claims. BM25 and TF-IDF w
 python scripts/evaluate_scifact.py --data-dir data/scifact --split dev
 ```
 
+For neural runs, install the optional pinned dependencies first: `python -m pip install -r requirements-dense.txt`. The baseline command compares BM25 and TF-IDF. To include Sentence Transformer dense retrieval and BM25/dense reciprocal-rank fusion, add `--include-neural`. Add `--rerank` to rerank the top 100 hybrid candidates with the configured CrossEncoder. `--profile-sizes` measures index build time, query latency, and Python-traced heap at up to three corpus sizes. These options write measurements from your machine and dataset; no neural results are presented as completed until the full evaluation is actually run.
+
+```bash
+python scripts/evaluate_scifact.py --data-dir data/scifact --split dev --include-neural --rerank --profile-sizes --output benchmarks/scifact-neural-report.json
+```
+
 For a quick setup check, add `--limit 20`. The full evaluation uses the complete abstract corpus. Keep the downloaded dataset local; it is excluded from Git by `.gitignore`.
 
 ## ⚖️ Data and Licensing
@@ -141,7 +148,7 @@ ClaimScope's code is released under the [MIT License](LICENSE). SciFact has sepa
 
 ## 🔬 Method and Limitations
 
-BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The current implementation has no stemming, dense embeddings, reranker, or entailment model. A high retrieval score means lexical relevance, not that a passage supports a claim.
+BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The local research toolkit also provides optional normalized Sentence Transformer cosine retrieval, BM25/TF-IDF plus dense reciprocal-rank fusion, and a bounded optional cross-encoder reranker. These neural paths are separate from the static browser demo and are not included in the committed SciFact metrics until they are run on that benchmark. A high retrieval score means lexical relevance, not that a passage supports a claim.
 
 The live browser page and local app both use fictional demo passages. Review labels are not persisted. Benchmark scores are from the dev split and have no confidence intervals or significance tests. The official SciFact test labels are not public.
 

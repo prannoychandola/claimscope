@@ -1,0 +1,3 @@
+# Optional dependencies for dense retrieval and cross-encoder reranking.
+# Install only when running the neural research experiments.
+sentence-transformers==6.3.0

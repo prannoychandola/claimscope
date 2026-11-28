@@ -173,6 +173,7 @@ def profile_corpus_sizes(documents: list[tuple[str, str]], queries: list[dict], 
             ordered = sorted(latencies)
             report[str(size)][name] = {
                 "index_build_seconds": round(build_seconds, 4),
+                "embedding_storage_bytes": getattr(retriever, "embedding_storage_bytes", None),
                 "query_mean_ms": round(statistics.fmean(latencies), 3) if latencies else 0.0,
                 "query_p95_ms": round(ordered[min(len(ordered) - 1, math.ceil(0.95 * len(ordered)) - 1)], 3) if ordered else 0.0,
                 "python_heap_peak_bytes": peak_bytes,
@@ -283,8 +284,10 @@ def main() -> None:
     for name, (retriever, rerank, build_seconds, peak_bytes) in methods.items():
         result = score_retriever(retriever, labeled, ks, document_texts, rerank)
         per_query_results[name] = result["per_query"]
+        dense_source = retriever if hasattr(retriever, "embedding_storage_bytes") else getattr(retriever, "dense", None)
         evaluations[name] = {
             "metrics": result["metrics"],
+            "embedding_storage_bytes": getattr(dense_source, "embedding_storage_bytes", None),
             "latency_ms": result["latency_ms"],
             "index_build_seconds": round(build_seconds, 4),
             "python_heap_peak_bytes": peak_bytes,

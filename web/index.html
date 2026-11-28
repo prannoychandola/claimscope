@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f2ed">
+  <meta name="description" content="ClaimScope retrieves passages that may be relevant to a scientific claim. Review the evidence yourself.">
+  <title>ClaimScope | Scientific evidence review</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./"><span class="brand-mark">C</span> ClaimScope</a>
+    <span class="mode-pill"><i></i> Browser demo · no account or API key</span>
+  </header>
+  <main>
+    <section class="hero">
+      <p class="eyebrow">SCIENTIFIC EVIDENCE REVIEW</p>
+      <h1>Follow a claim<br><em>back to its evidence.</em></h1>
+      <p class="lede">Search a small demo collection for potentially relevant passages. Inspect each source, then decide what it actually says.</p>
+      <div class="hero-meta"><span>01 <b>Enter a claim</b></span><span>02 <b>Inspect passages</b></span><span>03 <b>Make your own assessment</b></span></div>
+    </section>
+    <section class="search-card" aria-labelledby="claim-label">
+      <div class="card-heading">
+        <div><label id="claim-label" for="claim-input">Claim to investigate</label><p>Try a sample or write your own.</p></div>
+        <span class="counter">LOCAL SEARCH</span>
+      </div>
+      <textarea id="claim-input" rows="3" maxlength="2000" placeholder="Example: The hybrid system improved retrieval performance in the experiment."></textarea>
+      <div class="form-foot">
+        <div class="samples"><span>SAMPLES</span><button data-sample="Hybrid retrieval achieved recall at five of 0.82, compared with 0.75 for BM25.">Metric comparison</button><button data-sample="The study proves hybrid retrieval causes better performance in real-world settings.">Overstated claim</button><button data-sample="The model detects mental health risk in students with 95% accuracy.">Unsupported claim</button></div>
+        <button id="search-button" class="primary"><span>Find passages</span><b aria-hidden="true">↗</b></button>
+      </div>
+      <p id="error-message" class="error" role="alert" hidden></p>
+    </section>
+    <section id="results-section" class="results" hidden aria-live="polite">
+      <div class="results-head"><div><p class="eyebrow">CANDIDATE PASSAGES</p><h2>Evidence to inspect</h2></div><span id="result-count" class="counter"></span></div>
+      <div class="notice"><b>!</b><p>A lexical match is a retrieval signal. It does <strong>not</strong> mean the passage supports or refutes your claim.</p></div>
+      <div id="results-list" class="result-list"></div>
+    </section>
+    <section class="about">
+      <div class="about-mark">⌕</div><div><p class="eyebrow">WHAT THIS DEMO DOES</p><h2>A simple retrieval baseline, with review left to you.</h2><p>This page runs BM25 in your browser against six fictional passages. It sends no query to a server, stores no claims or labels, and makes no support/refutation judgment. The passages are interface fixtures, not scientific sources.</p><a href="https://github.com/prannoychandola/claimscope">Explore the project and SciFact benchmark ↗</a></div>
+    </section>
+    <section class="benchmark">
+      <div><p class="eyebrow">SEPARATE OFFLINE EVALUATION</p><h2>SciFact development split</h2><p>The repository includes a separate command-line evaluator over the SciFact development data. Those scores measure evidence-document retrieval, not claim verification, and are not produced by this six-passage browser demo.</p></div>
+      <div class="metric"><strong>0.872</strong><span>BM25 Recall@5</span><small>5,183 abstracts · 188 claims</small></div>
+      <div class="metric"><strong>0.790</strong><span>BM25 MRR@5</span><small>SciFact dev split</small></div>
+      <a class="report-link" href="https://github.com/prannoychandola/claimscope/blob/main/benchmarks/scifact-dev-2026-11-12.md">Read benchmark report ↗</a>
+    </section>
+  </main>
+  <footer><a href="./">ClaimScope <span>v0.2</span></a><span>Browser-only demo · Nothing is saved</span><a href="https://github.com/prannoychandola/claimscope">GitHub ↗</a></footer>
+</body>
+</html>

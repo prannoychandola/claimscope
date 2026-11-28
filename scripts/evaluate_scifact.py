@@ -236,22 +236,32 @@ def main() -> None:
     dense_model = None
     if args.include_neural:
         try:
+            import sentence_transformers
             from sentence_transformers import SentenceTransformer
         except ImportError as error:
             raise SystemExit("Install optional neural dependencies with: pip install -r requirements-dense.txt") from error
-        dense_model, model_load, _model_heap = _timed(lambda: SentenceTransformer(args.embedding_model))
+        sentence_transformers_version = getattr(sentence_transformers, "__version__", "unknown")
+        dense_model, model_load_seconds, _model_heap = _timed(lambda: SentenceTransformer(args.embedding_model))
         dense, dense_build, dense_heap = _timed(lambda: DenseRetriever(documents, embedder=dense_model))
         hybrid = HybridRetriever(bm25, dense)
-        methods["Dense"] = (dense, None, dense_build + model_load, dense_heap)
-        methods["Hybrid RRF"] = (hybrid, None, dense_build + model_load, dense_heap)
+        methods["Dense"] = (dense, None, dense_build, dense_heap)
+        methods["Hybrid RRF"] = (hybrid, None, dense_build, dense_heap)
     reranker = None
+    rerank_model_load_seconds = 0.0
+    if args.include_neural:
+        model_load_seconds = model_load_seconds
+    else:
+        model_load_seconds = 0.0
+        sentence_transformers_version = None
     if args.rerank:
-        reranker, rerank_load, _reranker_heap = _timed(lambda: CrossEncoderReranker(args.cross_encoder_model))
-        methods["Hybrid RRF + CrossEncoder"] = (hybrid, reranker, rerank_load, _reranker_heap)
+        reranker, rerank_model_load_seconds, _reranker_heap = _timed(lambda: CrossEncoderReranker(args.cross_encoder_model))
+        methods["Hybrid RRF + CrossEncoder"] = (hybrid, reranker, 0.0, _reranker_heap)
 
     evaluations = {}
+    per_query_results = {}
     for name, (retriever, rerank, build_seconds, peak_bytes) in methods.items():
         result = score_retriever(retriever, labeled, ks, document_texts, rerank)
+        per_query_results[name] = result["per_query"]
         evaluations[name] = {
             "metrics": result["metrics"],
             "latency_ms": result["latency_ms"],
@@ -259,11 +269,11 @@ def main() -> None:
             "python_heap_peak_bytes": peak_bytes,
         }
     paired_tests = {}
-    baseline = score_retriever(bm25, labeled, [5])["per_query"][5]["ndcg"]
+    baseline = per_query_results["BM25"][5]["ndcg"]
     for name, (retriever, rerank, _build, _heap) in methods.items():
         if name == "BM25":
             continue
-        values = score_retriever(retriever, labeled, [5], document_texts, rerank)["per_query"][5]["ndcg"]
+        values = per_query_results[name][5]["ndcg"]
         paired_tests[f"BM25 vs {name} — NDCG@5"] = {
             "mean_delta": round(statistics.fmean(values) - statistics.fmean(baseline), 4),
             "paired_randomization_p_value": round(paired_randomization_pvalue(values, baseline), 5),
@@ -280,6 +290,9 @@ def main() -> None:
         "models": {
             "embedding": args.embedding_model if args.include_neural else None,
             "cross_encoder": args.cross_encoder_model if args.rerank else None,
+            "sentence_transformers_version": sentence_transformers_version,
+            "embedding_model_load_seconds": round(model_load_seconds, 4),
+            "cross_encoder_model_load_seconds": round(rerank_model_load_seconds, 4),
         },
         "files": {"corpus.jsonl_sha256": sha256(corpus_path), f"claims_{args.split}.jsonl_sha256": sha256(claims_path)},
         "methods": evaluations,

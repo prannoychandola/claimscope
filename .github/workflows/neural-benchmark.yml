@@ -1,0 +1,41 @@
+name: Neural retrieval benchmark
+
+on:
+  push:
+    branches: [codex/neural-hybrid-retrieval]
+    paths:
+      - ".github/workflows/neural-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scifact-neural-evaluation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install optional neural dependencies
+        run: python -m pip install -r requirements-dense.txt
+      - name: Download official SciFact data for this run only
+        run: |
+          mkdir -p data/scifact
+          curl --fail --location --retry 3 https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz --output /tmp/scifact-data.tar.gz
+          tar -xzf /tmp/scifact-data.tar.gz -C data/scifact
+      - name: Evaluate baselines and neural retrieval
+        run: |
+          python scripts/evaluate_scifact.py --data-dir data/scifact --split dev --include-neural --rerank --profile-sizes --output /tmp/scifact-neural-report.json
+          cat /tmp/scifact-neural-report.json
+          python -c "import json,os; r=json.load(open('/tmp/scifact-neural-report.json')); s=open(os.environ['GITHUB_STEP_SUMMARY'],'a'); s.write('# SciFact retrieval evaluation\\n\\n'); s.write('Data hashes: `'+str(r['files'])+'`\\n\\n'); s.write('Evaluated queries: '+str(r['evidence_bearing_queries_evaluated'])+'\\n\\n'); s.write('Methods: '+', '.join(r['methods'])+'\\n\\n'); s.write('Full metrics are in the uploaded JSON report.\\n')"
+      - name: Upload machine-readable report
+        uses: actions/upload-artifact@v4
+        with:
+          name: scifact-neural-report
+          path: /tmp/scifact-neural-report.json
+          if-no-files-found: error
+          retention-days: 90

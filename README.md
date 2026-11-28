@@ -6,7 +6,7 @@
 
 > ClaimScope retrieves passages that may be relevant to a scientific claim and leaves support or contradiction judgments to a human reviewer. It is a research prototype, not an automatic fact-checker.
 
-[🌐 Try the live browser demo](https://prannoychandola.github.io/claimscope/) · [View the GitHub repository](https://github.com/prannoychandola/claimscope) · [View benchmark report](benchmarks/scifact-dev-2026-11-12.md) · [View CI checks](https://github.com/prannoychandola/claimscope/actions)
+[🌐 Try the live browser demo](https://prannoychandola.github.io/claimscope/) · [View the GitHub repository](https://github.com/prannoychandola/claimscope) · [View benchmark report](benchmarks/scifact-neural-dev-2026-11-28.md) · [View CI checks](https://github.com/prannoychandola/claimscope/actions)
 
 ## 📖 Overview
 
@@ -52,7 +52,7 @@ Local demo
 Browser UI → Local HTTP API → BM25 retrieval → Fictional passages → Human review
 
 Benchmark
-SciFact claims + abstracts → BM25 / TF-IDF → Ranked documents → Recall@k / MRR@k
+SciFact claims + abstracts → lexical / dense / hybrid retrieval → optional reranking → retrieval metrics
 ```
 
 ## 📂 Project Structure
@@ -122,7 +122,7 @@ SciFact contains scientific claims paired with evidence documents and sentence-l
 | BM25 | 0.712 | 0.872 | 0.931 | 0.790 |
 | Unigram TF-IDF | 0.626 | 0.869 | 0.905 | 0.734 |
 
-This run used 5,183 abstracts and 188 evidence-bearing claims. BM25 and TF-IDF were nearly tied on Recall@5; BM25 ranked the first relevant document higher on average. These are retrieval-only dev-set results, not support/refute classification, hidden test-set results, or state-of-the-art claims. The report includes input SHA-256 hashes and additional metrics in [`benchmarks/scifact-dev-2026-11-12.md`](benchmarks/scifact-dev-2026-11-12.md).
+This run used 5,183 abstracts and 188 evidence-bearing claims. BM25 and TF-IDF were nearly tied on Recall@5; BM25 ranked the first relevant document higher on average. These are retrieval-only dev-set results, not support/refute classification, hidden test-set results, or state-of-the-art claims. The baseline report includes input SHA-256 hashes in [`benchmarks/scifact-dev-2026-11-12.md`](benchmarks/scifact-dev-2026-11-12.md). The completed [neural and hybrid evaluation](benchmarks/scifact-neural-dev-2026-11-28.md) reports Recall@k, MRR@k, NDCG@k, confidence intervals, paired significance tests, index build time, latency, and memory. It is document retrieval only, not support/refute classification.
 
 ### Reproduce the benchmark
 
@@ -150,7 +150,7 @@ ClaimScope's code is released under the [MIT License](LICENSE). SciFact has sepa
 
 BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The local research toolkit also provides optional normalized Sentence Transformer cosine retrieval, BM25/TF-IDF plus dense reciprocal-rank fusion, and a bounded optional cross-encoder reranker. These neural paths are separate from the static browser demo and are not included in the committed SciFact metrics until they are run on that benchmark. A high retrieval score means lexical relevance, not that a passage supports a claim.
 
-The live browser page and local app both use fictional demo passages. Review labels are not persisted. Benchmark scores are from the dev split and have no confidence intervals or significance tests. The official SciFact test labels are not public.
+The live browser page and local app both use fictional demo passages. Review labels are not persisted. Benchmark scores are from the dev split; the neural report includes query-bootstrap confidence intervals and paired NDCG@5 randomization tests. The official SciFact test labels are not public.
 
 ## 👨‍💻 Author
 

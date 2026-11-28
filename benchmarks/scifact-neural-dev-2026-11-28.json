@@ -1,0 +1,764 @@
+{
+  "dataset": "SciFact",
+  "split": "dev",
+  "corpus_documents": 5183,
+  "claims_in_split": 300,
+  "evidence_bearing_queries_evaluated": 188,
+  "claims_skipped_without_gold_evidence": 112,
+  "limited_run": false,
+  "models": {
+    "embedding": "sentence-transformers/all-MiniLM-L6-v2",
+    "cross_encoder": "cross-encoder/ms-marco-MiniLM-L6-v2",
+    "sentence_transformers_version": "6.3.0",
+    "embedding_model_load_seconds": 4.7646,
+    "cross_encoder_model_load_seconds": 3.3385
+  },
+  "files": {
+    "corpus.jsonl_sha256": "b8d6c89624cb2ed74dee8938effc4f5d8bd2086887880af8110d64be4ceade62",
+    "claims_dev.jsonl_sha256": "86f0435d08fdb65d1aa41d1472684f57e6e71930626497bdf4d7a9ec1a632217"
+  },
+  "methods": {
+    "BM25": {
+      "metrics": {
+        "1": {
+          "recall": {
+            "mean": 0.7123,
+            "bootstrap_95_ci": [
+              0.6489,
+              0.7739
+            ]
+          },
+          "mrr": {
+            "mean": 0.7287,
+            "bootstrap_95_ci": [
+              0.6596,
+              0.7926
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7287,
+            "bootstrap_95_ci": [
+              0.6649,
+              0.7926
+            ]
+          }
+        },
+        "3": {
+          "recall": {
+            "mean": 0.8289,
+            "bootstrap_95_ci": [
+              0.7762,
+              0.8799
+            ]
+          },
+          "mrr": {
+            "mean": 0.7819,
+            "bootstrap_95_ci": [
+              0.7278,
+              0.8324
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7894,
+            "bootstrap_95_ci": [
+              0.7356,
+              0.8379
+            ]
+          }
+        },
+        "5": {
+          "recall": {
+            "mean": 0.8719,
+            "bootstrap_95_ci": [
+              0.8245,
+              0.9162
+            ]
+          },
+          "mrr": {
+            "mean": 0.7904,
+            "bootstrap_95_ci": [
+              0.7378,
+              0.8435
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8072,
+            "bootstrap_95_ci": [
+              0.7564,
+              0.8555
+            ]
+          }
+        },
+        "10": {
+          "recall": {
+            "mean": 0.9306,
+            "bootstrap_95_ci": [
+              0.8941,
+              0.9625
+            ]
+          },
+          "mrr": {
+            "mean": 0.7993,
+            "bootstrap_95_ci": [
+              0.7489,
+              0.8467
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8277,
+            "bootstrap_95_ci": [
+              0.7828,
+              0.8719
+            ]
+          }
+        },
+        "20": {
+          "recall": {
+            "mean": 0.9426,
+            "bootstrap_95_ci": [
+              0.9088,
+              0.9707
+            ]
+          },
+          "mrr": {
+            "mean": 0.8002,
+            "bootstrap_95_ci": [
+              0.7512,
+              0.8467
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8312,
+            "bootstrap_95_ci": [
+              0.7874,
+              0.8722
+            ]
+          }
+        }
+      },
+      "embedding_storage_bytes": null,
+      "latency_ms": {
+        "mean": 22.68,
+        "p95": 35.551,
+        "queries": 188
+      },
+      "index_build_seconds": 1.1632,
+      "python_heap_peak_bytes": 62049427
+    },
+    "TF-IDF": {
+      "metrics": {
+        "1": {
+          "recall": {
+            "mean": 0.6259,
+            "bootstrap_95_ci": [
+              0.5585,
+              0.6911
+            ]
+          },
+          "mrr": {
+            "mean": 0.6489,
+            "bootstrap_95_ci": [
+              0.5798,
+              0.7128
+            ]
+          },
+          "ndcg": {
+            "mean": 0.6489,
+            "bootstrap_95_ci": [
+              0.5798,
+              0.7128
+            ]
+          }
+        },
+        "3": {
+          "recall": {
+            "mean": 0.8014,
+            "bootstrap_95_ci": [
+              0.7438,
+              0.8551
+            ]
+          },
+          "mrr": {
+            "mean": 0.719,
+            "bootstrap_95_ci": [
+              0.6604,
+              0.7766
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7336,
+            "bootstrap_95_ci": [
+              0.6782,
+              0.7881
+            ]
+          }
+        },
+        "5": {
+          "recall": {
+            "mean": 0.869,
+            "bootstrap_95_ci": [
+              0.8211,
+              0.9151
+            ]
+          },
+          "mrr": {
+            "mean": 0.7344,
+            "bootstrap_95_ci": [
+              0.6795,
+              0.7887
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7606,
+            "bootstrap_95_ci": [
+              0.7104,
+              0.8086
+            ]
+          }
+        },
+        "10": {
+          "recall": {
+            "mean": 0.9049,
+            "bootstrap_95_ci": [
+              0.8631,
+              0.9426
+            ]
+          },
+          "mrr": {
+            "mean": 0.7392,
+            "bootstrap_95_ci": [
+              0.6849,
+              0.794
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7734,
+            "bootstrap_95_ci": [
+              0.7268,
+              0.819
+            ]
+          }
+        },
+        "20": {
+          "recall": {
+            "mean": 0.9386,
+            "bootstrap_95_ci": [
+              0.9037,
+              0.9676
+            ]
+          },
+          "mrr": {
+            "mean": 0.7413,
+            "bootstrap_95_ci": [
+              0.6896,
+              0.7925
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7825,
+            "bootstrap_95_ci": [
+              0.7375,
+              0.8255
+            ]
+          }
+        }
+      },
+      "embedding_storage_bytes": null,
+      "latency_ms": {
+        "mean": 20.617,
+        "p95": 27.007,
+        "queries": 188
+      },
+      "index_build_seconds": 3.1376,
+      "python_heap_peak_bytes": 74573127
+    },
+    "Dense": {
+      "metrics": {
+        "1": {
+          "recall": {
+            "mean": 0.6126,
+            "bootstrap_95_ci": [
+              0.5456,
+              0.6813
+            ]
+          },
+          "mrr": {
+            "mean": 0.6277,
+            "bootstrap_95_ci": [
+              0.5584,
+              0.6968
+            ]
+          },
+          "ndcg": {
+            "mean": 0.6277,
+            "bootstrap_95_ci": [
+              0.5585,
+              0.6968
+            ]
+          }
+        },
+        "3": {
+          "recall": {
+            "mean": 0.8069,
+            "bootstrap_95_ci": [
+              0.7519,
+              0.861
+            ]
+          },
+          "mrr": {
+            "mean": 0.7137,
+            "bootstrap_95_ci": [
+              0.6551,
+              0.7677
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7336,
+            "bootstrap_95_ci": [
+              0.6797,
+              0.7873
+            ]
+          }
+        },
+        "5": {
+          "recall": {
+            "mean": 0.8685,
+            "bootstrap_95_ci": [
+              0.822,
+              0.9146
+            ]
+          },
+          "mrr": {
+            "mean": 0.7259,
+            "bootstrap_95_ci": [
+              0.6719,
+              0.7774
+            ]
+          },
+          "ndcg": {
+            "mean": 0.759,
+            "bootstrap_95_ci": [
+              0.7103,
+              0.8088
+            ]
+          }
+        },
+        "10": {
+          "recall": {
+            "mean": 0.9117,
+            "bootstrap_95_ci": [
+              0.8691,
+              0.9489
+            ]
+          },
+          "mrr": {
+            "mean": 0.7314,
+            "bootstrap_95_ci": [
+              0.679,
+              0.7828
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7743,
+            "bootstrap_95_ci": [
+              0.7257,
+              0.82
+            ]
+          }
+        },
+        "20": {
+          "recall": {
+            "mean": 0.9516,
+            "bootstrap_95_ci": [
+              0.9202,
+              0.9787
+            ]
+          },
+          "mrr": {
+            "mean": 0.7342,
+            "bootstrap_95_ci": [
+              0.6803,
+              0.7869
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7851,
+            "bootstrap_95_ci": [
+              0.742,
+              0.8276
+            ]
+          }
+        }
+      },
+      "embedding_storage_bytes": 7961088,
+      "latency_ms": {
+        "mean": 51.404,
+        "p95": 109.943,
+        "queries": 188
+      },
+      "index_build_seconds": 207.2302,
+      "python_heap_peak_bytes": 137756109
+    },
+    "Hybrid RRF": {
+      "metrics": {
+        "1": {
+          "recall": {
+            "mean": 0.6828,
+            "bootstrap_95_ci": [
+              0.6163,
+              0.7487
+            ]
+          },
+          "mrr": {
+            "mean": 0.7021,
+            "bootstrap_95_ci": [
+              0.633,
+              0.766
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7021,
+            "bootstrap_95_ci": [
+              0.6383,
+              0.766
+            ]
+          }
+        },
+        "3": {
+          "recall": {
+            "mean": 0.8659,
+            "bootstrap_95_ci": [
+              0.8148,
+              0.9109
+            ]
+          },
+          "mrr": {
+            "mean": 0.789,
+            "bootstrap_95_ci": [
+              0.7402,
+              0.8369
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8029,
+            "bootstrap_95_ci": [
+              0.7546,
+              0.8489
+            ]
+          }
+        },
+        "5": {
+          "recall": {
+            "mean": 0.9009,
+            "bootstrap_95_ci": [
+              0.8573,
+              0.9401
+            ]
+          },
+          "mrr": {
+            "mean": 0.7949,
+            "bootstrap_95_ci": [
+              0.7433,
+              0.8412
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8164,
+            "bootstrap_95_ci": [
+              0.7715,
+              0.8597
+            ]
+          }
+        },
+        "10": {
+          "recall": {
+            "mean": 0.9447,
+            "bootstrap_95_ci": [
+              0.9128,
+              0.9721
+            ]
+          },
+          "mrr": {
+            "mean": 0.8008,
+            "bootstrap_95_ci": [
+              0.7545,
+              0.8437
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8325,
+            "bootstrap_95_ci": [
+              0.7918,
+              0.8719
+            ]
+          }
+        },
+        "20": {
+          "recall": {
+            "mean": 0.958,
+            "bootstrap_95_ci": [
+              0.9293,
+              0.9814
+            ]
+          },
+          "mrr": {
+            "mean": 0.8014,
+            "bootstrap_95_ci": [
+              0.7545,
+              0.8453
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8362,
+            "bootstrap_95_ci": [
+              0.7957,
+              0.8723
+            ]
+          }
+        }
+      },
+      "embedding_storage_bytes": 7961088,
+      "latency_ms": {
+        "mean": 74.647,
+        "p95": 113.548,
+        "queries": 188
+      },
+      "index_build_seconds": 207.2302,
+      "python_heap_peak_bytes": 137756109
+    },
+    "Hybrid RRF + CrossEncoder": {
+      "metrics": {
+        "1": {
+          "recall": {
+            "mean": 0.7602,
+            "bootstrap_95_ci": [
+              0.699,
+              0.8218
+            ]
+          },
+          "mrr": {
+            "mean": 0.7819,
+            "bootstrap_95_ci": [
+              0.7234,
+              0.8404
+            ]
+          },
+          "ndcg": {
+            "mean": 0.7819,
+            "bootstrap_95_ci": [
+              0.7234,
+              0.8404
+            ]
+          }
+        },
+        "3": {
+          "recall": {
+            "mean": 0.8923,
+            "bootstrap_95_ci": [
+              0.8515,
+              0.9309
+            ]
+          },
+          "mrr": {
+            "mean": 0.8395,
+            "bootstrap_95_ci": [
+              0.7926,
+              0.8839
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8448,
+            "bootstrap_95_ci": [
+              0.7985,
+              0.8873
+            ]
+          }
+        },
+        "5": {
+          "recall": {
+            "mean": 0.9284,
+            "bootstrap_95_ci": [
+              0.8931,
+              0.9601
+            ]
+          },
+          "mrr": {
+            "mean": 0.847,
+            "bootstrap_95_ci": [
+              0.8035,
+              0.8881
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8602,
+            "bootstrap_95_ci": [
+              0.819,
+              0.8984
+            ]
+          }
+        },
+        "10": {
+          "recall": {
+            "mean": 0.9605,
+            "bootstrap_95_ci": [
+              0.9307,
+              0.984
+            ]
+          },
+          "mrr": {
+            "mean": 0.8497,
+            "bootstrap_95_ci": [
+              0.8064,
+              0.8897
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8721,
+            "bootstrap_95_ci": [
+              0.8348,
+              0.9103
+            ]
+          }
+        },
+        "20": {
+          "recall": {
+            "mean": 0.9706,
+            "bootstrap_95_ci": [
+              0.9447,
+              0.9901
+            ]
+          },
+          "mrr": {
+            "mean": 0.8502,
+            "bootstrap_95_ci": [
+              0.8055,
+              0.8907
+            ]
+          },
+          "ndcg": {
+            "mean": 0.8752,
+            "bootstrap_95_ci": [
+              0.8369,
+              0.908
+            ]
+          }
+        }
+      },
+      "embedding_storage_bytes": 7961088,
+      "latency_ms": {
+        "mean": 8303.792,
+        "p95": 9160.849,
+        "queries": 188
+      },
+      "index_build_seconds": 0,
+      "python_heap_peak_bytes": 6360175
+    }
+  },
+  "paired_tests": {
+    "BM25 vs TF-IDF — NDCG@5": {
+      "mean_delta": -0.0466,
+      "paired_randomization_p_value": 0.0014,
+      "queries": 188
+    },
+    "BM25 vs Dense — NDCG@5": {
+      "mean_delta": -0.0482,
+      "paired_randomization_p_value": 0.06019,
+      "queries": 188
+    },
+    "BM25 vs Hybrid RRF — NDCG@5": {
+      "mean_delta": 0.0092,
+      "paired_randomization_p_value": 0.52769,
+      "queries": 188
+    },
+    "BM25 vs Hybrid RRF + CrossEncoder — NDCG@5": {
+      "mean_delta": 0.053,
+      "paired_randomization_p_value": 0.0086,
+      "queries": 188
+    }
+  },
+  "metric_note": "Document-level evidence retrieval only. Confidence intervals use query-level percentile bootstrap; paired p-values use two-sided sign-flip randomization on NDCG@5. No support/refute classification is evaluated.",
+  "corpus_size_profile": {
+    "sizes": {
+      "100": {
+        "BM25": {
+          "index_build_seconds": 0.0198,
+          "embedding_storage_bytes": null,
+          "query_mean_ms": 0.245,
+          "query_p95_ms": 0.487,
+          "python_heap_peak_bytes": 1293148,
+          "queries": 30
+        },
+        "TF-IDF": {
+          "index_build_seconds": 0.0429,
+          "embedding_storage_bytes": null,
+          "query_mean_ms": 0.276,
+          "query_p95_ms": 0.411,
+          "python_heap_peak_bytes": 1472597,
+          "queries": 30
+        },
+        "Dense": {
+          "index_build_seconds": 3.6255,
+          "embedding_storage_bytes": 153600,
+          "query_mean_ms": 10.302,
+          "query_p95_ms": 12.695,
+          "python_heap_peak_bytes": 2579354,
+          "queries": 30
+        }
+      },
+      "1000": {
+        "BM25": {
+          "index_build_seconds": 0.2003,
+          "embedding_storage_bytes": null,
+          "query_mean_ms": 2.67,
+          "query_p95_ms": 4.967,
+          "python_heap_peak_bytes": 12079571,
+          "queries": 30
+        },
+        "TF-IDF": {
+          "index_build_seconds": 0.5384,
+          "embedding_storage_bytes": null,
+          "query_mean_ms": 2.925,
+          "query_p95_ms": 5.042,
+          "python_heap_peak_bytes": 14313419,
+          "queries": 30
+        },
+        "Dense": {
+          "index_build_seconds": 35.7938,
+          "embedding_storage_bytes": 1536000,
+          "query_mean_ms": 12.696,
+          "query_p95_ms": 16.732,
+          "python_heap_peak_bytes": 26029658,
+          "queries": 30
+        }
+      },
+      "5183": {
+        "BM25": {
+          "index_build_seconds": 1.1343,
+          "embedding_storage_bytes": null,
+          "query_mean_ms": 19.806,
+          "query_p95_ms": 34.944,
+          "python_heap_peak_bytes": 62038835,
+          "queries": 30
+        },
+        "TF-IDF": {
+          "index_build_seconds": 3.0807,
+          "embedding_storage_bytes": null,
+          "query_mean_ms": 21.01,
+          "query_p95_ms": 29.078,
+          "python_heap_peak_bytes": 74568631,
+          "queries": 30
+        },
+        "Dense": {
+          "index_build_seconds": 204.7727,
+          "embedding_storage_bytes": 7961088,
+          "query_mean_ms": 58.308,
+          "query_p95_ms": 124.123,
+          "python_heap_peak_bytes": 135819225,
+          "queries": 30
+        }
+      }
+    },
+    "memory_note": "Python-traced peak heap for retriever construction; excludes native library allocations and model weights.",
+    "query_note": "Latency measured on the first 30 evaluation queries against deterministic seeded nested corpus samples; hardware and model/device affect results."
+  }
+}

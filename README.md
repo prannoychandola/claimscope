@@ -134,7 +134,7 @@ This run used 5,183 abstracts and 188 evidence-bearing claims. BM25 and TF-IDF w
 python scripts/evaluate_scifact.py --data-dir data/scifact --split dev
 ```
 
-The baseline command compares BM25 and TF-IDF. To include Sentence Transformer dense retrieval and BM25/dense reciprocal-rank fusion, add `--include-neural`. Add `--rerank` to rerank the top 100 hybrid candidates with the configured CrossEncoder. `--profile-sizes` measures index build time, query latency, and Python-traced heap at up to three corpus sizes. These options write measurements from your machine and dataset; no neural results are presented as completed until the full evaluation is actually run.
+For neural runs, install the optional pinned dependencies first: `python -m pip install -r requirements-dense.txt`. The baseline command compares BM25 and TF-IDF. To include Sentence Transformer dense retrieval and BM25/dense reciprocal-rank fusion, add `--include-neural`. Add `--rerank` to rerank the top 100 hybrid candidates with the configured CrossEncoder. `--profile-sizes` measures index build time, query latency, and Python-traced heap at up to three corpus sizes. These options write measurements from your machine and dataset; no neural results are presented as completed until the full evaluation is actually run.
 
 ```bash
 python scripts/evaluate_scifact.py --data-dir data/scifact --split dev --include-neural --rerank --profile-sizes --output benchmarks/scifact-neural-report.json

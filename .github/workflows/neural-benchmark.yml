@@ -1,10 +1,6 @@
 name: Neural retrieval benchmark
 
 on:
-  push:
-    branches: [codex/neural-benchmark-results]
-    paths:
-      - ".github/workflows/neural-benchmark.yml"
   workflow_dispatch:
 
 permissions:

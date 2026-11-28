@@ -88,6 +88,25 @@ class ExtendedRetrievalTests(unittest.TestCase):
         hits = [RetrievalHit("a", 2.0, 1.0), RetrievalHit("b", 1.0, 1.0)]
         ranked = reranker.rerank("query", hits, {"a": "alpha text", "b": "beta text"}, top_k=2)
         self.assertEqual([hit.doc_id for hit in ranked], ["b", "a"])
+    def test_hybrid_retriever_fuses_sparse_and_dense_rankings(self):
+        from retrieval import DenseRetriever, HybridRetriever
+        sparse = BM25Retriever([("a", "alpha evidence"), ("b", "beta evidence")])
+        dense = DenseRetriever([("a", "alpha evidence"), ("b", "beta evidence")], embedder=self.FakeEncoder())
+        hits = HybridRetriever(sparse, dense).search("alpha", top_k=2)
+        self.assertEqual(hits[0].doc_id, "a")
+
+    def test_dense_retriever_rejects_zero_and_inconsistent_embeddings(self):
+        from retrieval import DenseRetriever
+        class ZeroEncoder:
+            def encode(self, texts, **kwargs):
+                return [[0.0, 0.0] for _ in texts]
+        class RaggedEncoder:
+            def encode(self, texts, **kwargs):
+                return [[1.0, 0.0], [1.0, 0.0, 0.0]]
+        with self.assertRaisesRegex(ValueError, "non-zero"):
+            DenseRetriever([("a", "alpha")], embedder=ZeroEncoder())
+        with self.assertRaisesRegex(ValueError, "dimensions"):
+            DenseRetriever([("a", "alpha"), ("b", "beta")], embedder=RaggedEncoder())
 
 if __name__ == "__main__":
     unittest.main()

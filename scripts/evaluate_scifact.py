@@ -40,9 +40,12 @@ def read_jsonl(path: Path) -> list[dict]:
             if not line.strip():
                 continue
             try:
-                records.append(json.loads(line))
+                record = json.loads(line)
             except json.JSONDecodeError as error:
                 raise SystemExit(f"Invalid JSON at {path}:{line_number}: {error}") from error
+            if not isinstance(record, dict):
+                raise SystemExit(f"Expected a JSON object at {path}:{line_number}")
+            records.append(record)
     return records
 
 
@@ -181,6 +184,42 @@ def profile_corpus_sizes(documents: list[tuple[str, str]], queries: list[dict], 
     }
 
 
+
+def build_documents(corpus_rows: list[dict]) -> list[tuple[str, str]]:
+    documents = []
+    for row_number, row in enumerate(corpus_rows, start=1):
+        doc_id = str(row.get("doc_id", "")).strip()
+        if not doc_id:
+            raise SystemExit(f"Corpus row {row_number} is missing doc_id")
+        title = str(row.get("title") or "")
+        abstract = row.get("abstract")
+        if isinstance(abstract, list):
+            abstract_text = " ".join(str(sentence) for sentence in abstract if sentence is not None)
+        else:
+            abstract_text = str(abstract) if abstract is not None else ""
+        text = " ".join(part for part in (title, abstract_text) if part.strip())
+        documents.append((doc_id, text))
+    return documents
+
+
+def build_labeled_queries(claim_rows: list[dict], corpus_ids: set[str]) -> tuple[list[dict], int]:
+    labeled = []
+    skipped_without_evidence = 0
+    for row_number, row in enumerate(claim_rows, start=1):
+        if "id" not in row or not isinstance(row.get("claim"), str) or not row["claim"].strip():
+            raise SystemExit(f"Claim row {row_number} is missing a claim ID or non-empty claim text")
+        evidence = row.get("evidence") or {}
+        if not isinstance(evidence, dict):
+            raise SystemExit(f"Claim row {row_number} evidence must be an object")
+        gold_doc_ids = [str(doc_id) for doc_id, rationales in evidence.items() if rationales]
+        missing_ids = sorted(set(gold_doc_ids) - corpus_ids)
+        if missing_ids:
+            raise SystemExit(f"Claim row {row_number} references documents missing from the corpus: {missing_ids[:5]}")
+        if not gold_doc_ids:
+            skipped_without_evidence += 1
+            continue
+        labeled.append({"id": row["id"], "claim": row["claim"], "gold_doc_ids": gold_doc_ids})
+    return labeled, skipped_without_evidence
 def main() -> None:
     parser = argparse.ArgumentParser(description="Evaluate ClaimScope retrieval on a SciFact split.")
     parser.add_argument("--data-dir", type=Path, default=Path("data/scifact"))
@@ -203,26 +242,10 @@ def main() -> None:
     claims_path = find_unique(data_root, f"claims_{args.split}.jsonl")
     corpus_rows = read_jsonl(corpus_path)
     claim_rows = read_jsonl(claims_path)
-    documents = []
-    for row in corpus_rows:
-        if "doc_id" not in row:
-            raise SystemExit("Each corpus row must contain doc_id")
-        abstract = row.get("abstract", [])
-        if isinstance(abstract, list):
-            abstract_text = " ".join(str(sentence) for sentence in abstract)
-        else:
-            abstract_text = str(abstract)
-        text = " ".join(part for part in [str(row.get("title", "")), abstract_text] if part)
-        documents.append((str(row["doc_id"]), text))
-    labeled = []
-    skipped_without_evidence = 0
-    for row in claim_rows:
-        evidence = row.get("evidence") or {}
-        gold_doc_ids = [str(doc_id) for doc_id, rationales in evidence.items() if rationales]
-        if not gold_doc_ids:
-            skipped_without_evidence += 1
-            continue
-        labeled.append({"id": row["id"], "claim": str(row["claim"]), "gold_doc_ids": gold_doc_ids})
+    documents = build_documents(corpus_rows)
+    labeled, skipped_without_evidence = build_labeled_queries(
+        claim_rows, {doc_id for doc_id, _text in documents}
+    )
     if args.limit is not None:
         labeled = labeled[:args.limit]
     if not documents or not labeled:

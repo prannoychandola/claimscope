@@ -15,8 +15,32 @@ STOPWORDS = {
 
 
 def tokenize(text: str) -> list[str]:
+    if not isinstance(text, str):
+        raise TypeError("Query text must be a string")
     return [term for term in TOKEN_RE.findall(text.lower()) if term not in STOPWORDS]
 
+def _validate_documents(documents: list[tuple[str, str]]) -> tuple[list[str], list[str]]:
+    if not documents:
+        raise ValueError("At least one document is required")
+    ids: list[str] = []
+    texts: list[str] = []
+    for doc_id, text in documents:
+        normalized_id = str(doc_id).strip()
+        if not normalized_id:
+            raise ValueError("Document IDs must not be empty")
+        if not isinstance(text, str):
+            raise TypeError("Document text must be a string")
+        ids.append(normalized_id)
+        texts.append(text)
+    if len(set(ids)) != len(ids):
+        raise ValueError("Document IDs must be unique")
+    return ids, texts
+
+
+def _validate_top_k(top_k: int) -> int:
+    if isinstance(top_k, bool) or not isinstance(top_k, int) or top_k < 1:
+        raise ValueError("top_k must be a positive integer")
+    return min(top_k, 100)
 
 @dataclass(frozen=True)
 class RetrievalHit:
@@ -27,10 +51,8 @@ class RetrievalHit:
 
 class BM25Retriever:
     def __init__(self, documents: list[tuple[str, str]], k1: float = 1.5, b: float = 0.75):
-        if not documents:
-            raise ValueError("At least one document is required")
-        self.ids = [str(doc_id) for doc_id, _ in documents]
-        self.tokens = [tokenize(text) for _, text in documents]
+        self.ids, texts = _validate_documents(documents)
+        self.tokens = [tokenize(text) for text in texts]
         self.lengths = [len(tokens) for tokens in self.tokens]
         self.avg_length = sum(self.lengths) / len(self.lengths) or 1.0
         self.k1 = k1
@@ -64,7 +86,7 @@ class BM25Retriever:
             coverage = len(unique_terms.intersection(frequencies)) / max(len(unique_terms), 1)
             scored.append(RetrievalHit(self.ids[index], score, coverage))
         scored.sort(key=lambda hit: (-hit.score, hit.doc_id))
-        return scored[:max(1, min(int(top_k), 100))]
+        return scored[:_validate_top_k(top_k)]
 
 
 class TfidfRetriever:
@@ -113,3 +135,156 @@ class TfidfRetriever:
             scored.append(RetrievalHit(doc_id, score, coverage))
         scored.sort(key=lambda hit: (-hit.score, hit.doc_id))
         return scored[:max(1, min(int(top_k), 100))]
+
+
+
+def reciprocal_rank_fusion(
+    ranked_lists: list[list[RetrievalHit]],
+    top_k: int = 10,
+    rank_constant: int = 60,
+    weights: list[float] | None = None,
+) -> list[RetrievalHit]:
+    """Fuse ranked candidates without mixing incomparable raw scores."""
+    limit = _validate_top_k(top_k)
+    if rank_constant < 1:
+        raise ValueError("rank_constant must be a positive integer")
+    if weights is None:
+        weights = [1.0] * len(ranked_lists)
+    if len(weights) != len(ranked_lists) or any(weight < 0 for weight in weights):
+        raise ValueError("weights must be non-negative and match the number of rankings")
+    scores: dict[str, float] = {}
+    coverage: dict[str, float] = {}
+    for hits, weight in zip(ranked_lists, weights):
+        for rank, hit in enumerate(hits, start=1):
+            scores[hit.doc_id] = scores.get(hit.doc_id, 0.0) + weight / (rank_constant + rank)
+            coverage[hit.doc_id] = max(coverage.get(hit.doc_id, 0.0), hit.query_term_coverage)
+    fused = [RetrievalHit(doc_id, score, coverage[doc_id]) for doc_id, score in scores.items()]
+    fused.sort(key=lambda hit: (-hit.score, hit.doc_id))
+    return fused[:limit]
+
+
+class DenseRetriever:
+    """Cosine retrieval over normalized Sentence Transformer embeddings."""
+
+    def __init__(
+        self,
+        documents: list[tuple[str, str]],
+        model_name: str = "sentence-transformers/all-MiniLM-L6-v2",
+        embedder=None,
+    ):
+        self.ids, self.texts = _validate_documents(documents)
+        if embedder is None:
+            try:
+                from sentence_transformers import SentenceTransformer
+            except ImportError as error:
+                raise RuntimeError(
+                    "Dense retrieval requires the optional package; install requirements-dense.txt"
+                ) from error
+            embedder = SentenceTransformer(model_name)
+        self.embedder = embedder
+        encoded = embedder.encode(self.texts, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+        self.embeddings = self._normalize_matrix(encoded, expected_rows=len(self.texts))
+        self.dimensions = len(self.embeddings[0])
+
+    @staticmethod
+    def _normalize_matrix(encoded, expected_rows: int) -> list[list[float]]:
+        if hasattr(encoded, "tolist"):
+            encoded = encoded.tolist()
+        if not isinstance(encoded, (list, tuple)) or len(encoded) != expected_rows:
+            raise ValueError("Embedder returned an unexpected number of document vectors")
+        vectors = []
+        dimensions = None
+        for row in encoded:
+            if hasattr(row, "tolist"):
+                row = row.tolist()
+            vector = [float(value) for value in row]
+            if not vector or any(not math.isfinite(value) for value in vector):
+                raise ValueError("Embeddings must be non-empty finite vectors")
+            dimensions = dimensions or len(vector)
+            if len(vector) != dimensions:
+                raise ValueError("Embedding dimensions must be consistent")
+            norm = math.sqrt(sum(value * value for value in vector))
+            if norm == 0:
+                raise ValueError("Embedding vectors must have non-zero length")
+            vectors.append([value / norm for value in vector])
+        return vectors
+
+    def search(self, query: str, top_k: int = 5) -> list[RetrievalHit]:
+        limit = _validate_top_k(top_k)
+        if not tokenize(query):
+            return []
+        encoded = self.embedder.encode([query], normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
+        query_vectors = self._normalize_matrix(encoded, expected_rows=1)
+        vector = query_vectors[0]
+        if len(vector) != self.dimensions:
+            raise ValueError("Query and document embedding dimensions do not match")
+        query_terms = set(tokenize(query))
+        hits = []
+        for doc_id, document_vector, text in zip(self.ids, self.embeddings, self.texts):
+            score = sum(left * right for left, right in zip(vector, document_vector))
+            coverage = len(query_terms.intersection(tokenize(text))) / len(query_terms)
+            hits.append(RetrievalHit(doc_id, score, coverage))
+        hits.sort(key=lambda hit: (-hit.score, hit.doc_id))
+        return hits[:limit]
+
+
+class HybridRetriever:
+    """Fuse lexical and dense retrieval rankings with reciprocal rank fusion."""
+
+    def __init__(self, lexical, dense, rank_constant: int = 60, weights: list[float] | None = None):
+        self.lexical = lexical
+        self.dense = dense
+        self.rank_constant = rank_constant
+        self.weights = weights
+
+    def search(self, query: str, top_k: int = 5) -> list[RetrievalHit]:
+        limit = _validate_top_k(top_k)
+        candidate_limit = max(limit, 100)
+        return reciprocal_rank_fusion(
+            [
+                self.lexical.search(query, candidate_limit),
+                self.dense.search(query, candidate_limit),
+            ],
+            top_k=limit,
+            rank_constant=self.rank_constant,
+            weights=self.weights,
+        )
+
+
+class CrossEncoderReranker:
+    """Optional pairwise reranker for a bounded candidate list."""
+
+    def __init__(self, model_name: str = "cross-encoder/ms-marco-MiniLM-L6-v2", scorer=None):
+        if scorer is None:
+            try:
+                from sentence_transformers import CrossEncoder
+            except ImportError as error:
+                raise RuntimeError(
+                    "Cross-encoder reranking requires the optional package; install requirements-dense.txt"
+                ) from error
+            scorer = CrossEncoder(model_name)
+        self.scorer = scorer
+
+    def rerank(
+        self, query: str, hits: list[RetrievalHit], document_texts: dict[str, str], top_k: int = 10
+    ) -> list[RetrievalHit]:
+        limit = _validate_top_k(top_k)
+        if not isinstance(query, str):
+            raise TypeError("Query text must be a string")
+        if any(hit.doc_id not in document_texts for hit in hits):
+            raise ValueError("Every reranked candidate must have document text")
+        bounded_hits = hits[:100]
+        pairs = [(query, document_texts[hit.doc_id]) for hit in bounded_hits]
+        scores = self.scorer.predict(pairs, show_progress_bar=False)
+        if hasattr(scores, "tolist"):
+            scores = scores.tolist()
+        if len(scores) != len(bounded_hits):
+            raise ValueError("Reranker returned an unexpected number of scores")
+        ranked = [
+            RetrievalHit(hit.doc_id, float(score), hit.query_term_coverage)
+            for hit, score in zip(bounded_hits, scores)
+        ]
+        if any(not math.isfinite(hit.score) for hit in ranked):
+            raise ValueError("Reranker scores must be finite")
+        ranked.sort(key=lambda hit: (-hit.score, hit.doc_id))
+        return ranked[:limit]

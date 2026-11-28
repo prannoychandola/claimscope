@@ -38,6 +38,57 @@ class RetrievalBaselineTests(unittest.TestCase):
         self.assertLessEqual(len(TfidfRetriever(docs).search("retrieval", top_k=1000)), 100)
 
 
+class ExtendedRetrievalTests(unittest.TestCase):
+    class FakeEncoder:
+        def encode(self, texts, **kwargs):
+            return [[1.0, 0.0] if "alpha" in text.lower() else [0.0, 1.0] for text in texts]
+
+    class FakeReranker:
+        def predict(self, pairs, **kwargs):
+            return [0.1 if "alpha" in document else 0.9 for _query, document in pairs]
+
+    def test_retrievers_reject_empty_documents_and_duplicate_ids(self):
+        for retriever in (BM25Retriever, TfidfRetriever):
+            with self.subTest(retriever=retriever.__name__), self.assertRaises(ValueError):
+                retriever([])
+            with self.subTest(retriever=retriever.__name__), self.assertRaises(ValueError):
+                retriever([("same", "first"), ("same", "second")])
+
+    def test_duplicate_passages_with_distinct_ids_remain_distinguishable(self):
+        retriever = BM25Retriever([("a", "same evidence passage"), ("b", "same evidence passage")])
+        self.assertEqual({hit.doc_id for hit in retriever.search("evidence")}, {"a", "b"})
+
+    def test_malformed_queries_and_invalid_top_k_are_rejected(self):
+        retriever = BM25Retriever([("a", "evidence passage")])
+        with self.assertRaises(TypeError):
+            retriever.search(None)
+        for top_k in (0, -1, "many", True):
+            with self.subTest(top_k=top_k), self.assertRaises(ValueError):
+                retriever.search("evidence", top_k=top_k)
+
+    def test_dense_retrieval_normalizes_and_ranks_vectors(self):
+        from retrieval import DenseRetriever
+        retriever = DenseRetriever([("a", "alpha evidence"), ("b", "beta evidence")], embedder=self.FakeEncoder())
+        hits = retriever.search("alpha", top_k=2)
+        self.assertEqual(hits[0].doc_id, "a")
+        self.assertAlmostEqual(sum(value * value for value in retriever.embeddings[0]), 1.0)
+
+    def test_rrf_combines_lexical_and_dense_ranks(self):
+        from retrieval import RetrievalHit, reciprocal_rank_fusion
+        fused = reciprocal_rank_fusion([
+            [RetrievalHit("a", 100, 1.0), RetrievalHit("b", 1, 1.0)],
+            [RetrievalHit("b", 0.9, 1.0), RetrievalHit("a", 0.1, 1.0)],
+        ], top_k=2)
+        self.assertEqual({hit.doc_id for hit in fused}, {"a", "b"})
+        self.assertAlmostEqual(fused[0].score, fused[1].score)
+
+    def test_cross_encoder_reranks_only_supplied_candidates(self):
+        from retrieval import CrossEncoderReranker, RetrievalHit
+        reranker = CrossEncoderReranker(scorer=self.FakeReranker())
+        hits = [RetrievalHit("a", 2.0, 1.0), RetrievalHit("b", 1.0, 1.0)]
+        ranked = reranker.rerank("query", hits, {"a": "alpha text", "b": "beta text"}, top_k=2)
+        self.assertEqual([hit.doc_id for hit in ranked], ["b", "a"])
+
 if __name__ == "__main__":
     unittest.main()
 

@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import math
 import re
+import sys
 from collections import Counter
 from dataclasses import dataclass
 
@@ -181,8 +182,17 @@ class DenseRetriever:
             embedder = SentenceTransformer(model_name)
         self.embedder = embedder
         encoded = embedder.encode(self.texts, normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
-        self.embeddings = self._normalize_matrix(encoded, expected_rows=len(self.texts))
-        self.dimensions = len(self.embeddings[0])
+        normalized = self._normalize_matrix(encoded, expected_rows=len(self.texts))
+        self.dimensions = len(normalized[0])
+        self.document_token_sets = [set(tokenize(text)) for text in self.texts]
+        try:
+            import numpy as np
+        except ImportError:
+            self._np = None
+            self.embeddings = normalized
+        else:
+            self._np = np
+            self.embeddings = np.asarray(normalized, dtype=np.float32)
 
     @staticmethod
     def _normalize_matrix(encoded, expected_rows: int) -> list[list[float]]:
@@ -207,21 +217,36 @@ class DenseRetriever:
             vectors.append([value / norm for value in vector])
         return vectors
 
+    @property
+    def embedding_storage_bytes(self) -> int:
+        if self._np is not None:
+            return int(self.embeddings.nbytes)
+        return sys.getsizeof(self.embeddings) + sum(
+            sys.getsizeof(row) + sum(sys.getsizeof(value) for value in row)
+            for row in self.embeddings
+        )
+
     def search(self, query: str, top_k: int = 5) -> list[RetrievalHit]:
         limit = _validate_top_k(top_k)
-        if not tokenize(query):
+        query_terms = set(tokenize(query))
+        if not query_terms:
             return []
         encoded = self.embedder.encode([query], normalize_embeddings=True, convert_to_numpy=True, show_progress_bar=False)
         query_vectors = self._normalize_matrix(encoded, expected_rows=1)
         vector = query_vectors[0]
         if len(vector) != self.dimensions:
             raise ValueError("Query and document embedding dimensions do not match")
-        query_terms = set(tokenize(query))
+        if self._np is not None:
+            scores = self.embeddings @ self._np.asarray(vector, dtype=self._np.float32)
+        else:
+            scores = [
+                sum(left * right for left, right in zip(vector, document_vector))
+                for document_vector in self.embeddings
+            ]
         hits = []
-        for doc_id, document_vector, text in zip(self.ids, self.embeddings, self.texts):
-            score = sum(left * right for left, right in zip(vector, document_vector))
-            coverage = len(query_terms.intersection(tokenize(text))) / len(query_terms)
-            hits.append(RetrievalHit(doc_id, score, coverage))
+        for doc_id, score, token_set in zip(self.ids, scores, self.document_token_sets):
+            coverage = len(query_terms.intersection(token_set)) / len(query_terms)
+            hits.append(RetrievalHit(doc_id, float(score), coverage))
         hits.sort(key=lambda hit: (-hit.score, hit.doc_id))
         return hits[:limit]
 
@@ -252,7 +277,14 @@ class HybridRetriever:
 class CrossEncoderReranker:
     """Optional pairwise reranker for a bounded candidate list."""
 
-    def __init__(self, model_name: str = "cross-encoder/ms-marco-MiniLM-L6-v2", scorer=None):
+    def __init__(
+        self,
+        model_name: str = "cross-encoder/ms-marco-MiniLM-L6-v2",
+        scorer=None,
+        batch_size: int = 64,
+    ):
+        if isinstance(batch_size, bool) or not isinstance(batch_size, int) or batch_size < 1:
+            raise ValueError("batch_size must be a positive integer")
         if scorer is None:
             try:
                 from sentence_transformers import CrossEncoder
@@ -262,6 +294,7 @@ class CrossEncoderReranker:
                 ) from error
             scorer = CrossEncoder(model_name)
         self.scorer = scorer
+        self.batch_size = batch_size
 
     def rerank(
         self, query: str, hits: list[RetrievalHit], document_texts: dict[str, str], top_k: int = 10
@@ -273,7 +306,7 @@ class CrossEncoderReranker:
             raise ValueError("Every reranked candidate must have document text")
         bounded_hits = hits[:100]
         pairs = [(query, document_texts[hit.doc_id]) for hit in bounded_hits]
-        scores = self.scorer.predict(pairs, show_progress_bar=False)
+        scores = self.scorer.predict(pairs, batch_size=self.batch_size, show_progress_bar=False)
         if hasattr(scores, "tolist"):
             scores = scores.tolist()
         if len(scores) != len(bounded_hits):

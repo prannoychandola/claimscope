@@ -1,10 +1,14 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 
 from scripts.evaluate_scifact import (
     _ndcg_at_k,
     bootstrap_interval,
     paired_randomization_pvalue,
     score_retriever,
+    read_jsonl,
 )
 from retrieval import RetrievalHit
 
@@ -37,6 +41,20 @@ class EvaluationTests(unittest.TestCase):
         self.assertIn("bootstrap_95_ci", result["metrics"]["3"]["ndcg"])
         self.assertIn("mrr", result["metrics"]["1"])
         self.assertEqual(result["latency_ms"]["queries"], 1)
+
+    def test_jsonl_reports_malformed_line_with_location(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "claims.jsonl"
+            path.write_text("{bad json}\n", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "claims.jsonl:1"):
+                read_jsonl(path)
+
+    def test_jsonl_rejects_non_object_metadata(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "claims.jsonl"
+            path.write_text(json.dumps(["not", "an", "object"]) + "\n", encoding="utf-8")
+            with self.assertRaisesRegex(SystemExit, "must be a JSON object"):
+                read_jsonl(path)
 
 
 if __name__ == "__main__":

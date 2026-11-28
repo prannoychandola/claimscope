@@ -66,7 +66,7 @@ class EvaluationTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "claims.jsonl"
             path.write_text(json.dumps(["not", "an", "object"]) + "\n", encoding="utf-8")
-            with self.assertRaisesRegex(SystemExit, "must be a JSON object"):
+            with self.assertRaisesRegex(SystemExit, "Expected a JSON object"):
                 read_jsonl(path)
 
 

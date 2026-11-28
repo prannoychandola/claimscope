@@ -9,6 +9,8 @@ from scripts.evaluate_scifact import (
     paired_randomization_pvalue,
     score_retriever,
     read_jsonl,
+    build_documents,
+    build_labeled_queries,
 )
 from retrieval import RetrievalHit
 
@@ -41,6 +43,17 @@ class EvaluationTests(unittest.TestCase):
         self.assertIn("bootstrap_95_ci", result["metrics"]["3"]["ndcg"])
         self.assertIn("mrr", result["metrics"]["1"])
         self.assertEqual(result["latency_ms"]["queries"], 1)
+
+    def test_missing_optional_document_metadata_is_handled(self):
+        self.assertEqual(build_documents([{"doc_id": "1"}]), [("1", "")])
+        with self.assertRaisesRegex(SystemExit, "missing doc_id"):
+            build_documents([{"title": "no ID"}])
+
+    def test_query_metadata_is_validated_against_corpus(self):
+        rows = [{"id": 1, "claim": "claim text", "evidence": {"doc-1": [{"sentences": [0]}]}}]
+        self.assertEqual(build_labeled_queries(rows, {"doc-1"})[0][0]["gold_doc_ids"], ["doc-1"])
+        with self.assertRaisesRegex(SystemExit, "missing from the corpus"):
+            build_labeled_queries(rows, set())
 
     def test_jsonl_reports_malformed_line_with_location(self):
         with tempfile.TemporaryDirectory() as directory:

@@ -44,7 +44,11 @@ class ExtendedRetrievalTests(unittest.TestCase):
             return [[1.0, 0.0] if "alpha" in text.lower() else [0.0, 1.0] for text in texts]
 
     class FakeReranker:
-        def predict(self, pairs, **kwargs):
+        def __init__(self):
+            self.batch_size = None
+
+        def predict(self, pairs, batch_size, **kwargs):
+            self.batch_size = batch_size
             return [0.1 if "alpha" in document else 0.9 for _query, document in pairs]
 
     def test_retrievers_reject_empty_documents_and_duplicate_ids(self):
@@ -71,7 +75,8 @@ class ExtendedRetrievalTests(unittest.TestCase):
         retriever = DenseRetriever([("a", "alpha evidence"), ("b", "beta evidence")], embedder=self.FakeEncoder())
         hits = retriever.search("alpha", top_k=2)
         self.assertEqual(hits[0].doc_id, "a")
-        self.assertAlmostEqual(sum(value * value for value in retriever.embeddings[0]), 1.0)
+        self.assertAlmostEqual(sum(float(value) * float(value) for value in retriever.embeddings[0]), 1.0)
+        self.assertGreater(retriever.embedding_storage_bytes, 0)
 
     def test_rrf_combines_lexical_and_dense_ranks(self):
         from retrieval import RetrievalHit, reciprocal_rank_fusion
@@ -88,6 +93,7 @@ class ExtendedRetrievalTests(unittest.TestCase):
         hits = [RetrievalHit("a", 2.0, 1.0), RetrievalHit("b", 1.0, 1.0)]
         ranked = reranker.rerank("query", hits, {"a": "alpha text", "b": "beta text"}, top_k=2)
         self.assertEqual([hit.doc_id for hit in ranked], ["b", "a"])
+        self.assertEqual(reranker.scorer.batch_size, 64)
     def test_hybrid_retriever_fuses_sparse_and_dense_rankings(self):
         from retrieval import DenseRetriever, HybridRetriever
         sparse = BM25Retriever([("a", "alpha evidence"), ("b", "beta evidence")])

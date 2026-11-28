@@ -32,13 +32,13 @@ The demo papers, claims, values, and labels are fictional interface fixtures. Th
 |---|---|
 | Language | Python 3.10+ |
 | Server | Python standard-library `http.server` |
-| Retrieval | In-repository BM25 and unigram TF-IDF implementations |
+| Retrieval | BM25, unigram TF-IDF, optional Sentence Transformer dense embeddings, reciprocal-rank fusion, optional cross-encoder reranking |
 | Interface | HTML, CSS, and vanilla JavaScript |
 | Evaluation | SciFact dev split; Recall@k and MRR@k |
 | Deployment | GitHub Pages and GitHub Actions |
 | Tests | Python `unittest` and GitHub Actions |
 
-No third-party Python packages are required for the local demo or checks.
+No third-party Python packages are required for the live/local BM25 demo or standard test suite. Optional dense and reranking experiments use Sentence Transformers and download the selected model on first run.
 
 ## 🧭 Architecture
 
@@ -141,7 +141,7 @@ ClaimScope's code is released under the [MIT License](LICENSE). SciFact has sepa
 
 ## 🔬 Method and Limitations
 
-BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The current implementation has no stemming, dense embeddings, reranker, or entailment model. A high retrieval score means lexical relevance, not that a passage supports a claim.
+BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The local research toolkit also provides optional normalized Sentence Transformer cosine retrieval, BM25/TF-IDF plus dense reciprocal-rank fusion, and a bounded optional cross-encoder reranker. These neural paths are separate from the static browser demo and are not included in the committed SciFact metrics until they are run on that benchmark. A high retrieval score means lexical relevance, not that a passage supports a claim.
 
 The live browser page and local app both use fictional demo passages. Review labels are not persisted. Benchmark scores are from the dev split and have no confidence intervals or significance tests. The official SciFact test labels are not public.
 

@@ -34,6 +34,7 @@ def rank_evidence(claim: str, top_k: int = 5) -> list[dict]:
 
 
 class Handler(BaseHTTPRequestHandler):
+    timeout = 10  # A stalled local client must not hold a request thread forever.
     def log_message(self, format: str, *args) -> None:
         # Avoid writing user-entered claims to the terminal log.
         return
@@ -75,6 +76,9 @@ class Handler(BaseHTTPRequestHandler):
         if urlparse(self.path).path != "/api/search":
             self.send_json(404, {"error": "Not found"})
             return
+        if self.headers.get_content_type() != "application/json":
+            self.send_json(415, {"error": "Content-Type must be application/json"})
+            return
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
@@ -84,11 +88,17 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json(413, {"error": "Request must be between 1 byte and 16 KB"})
             return
         try:
-            request = json.loads(self.rfile.read(length).decode("utf-8"))
+            body = self.rfile.read(length)
+            if len(body) != length:
+                raise ValueError("Incomplete request")
+            request = json.loads(body.decode("utf-8"))
             claim = request.get("claim", "")
             if not isinstance(claim, str) or not claim.strip() or len(claim) > 2_000:
                 raise ValueError("Claim must be non-empty text up to 2,000 characters")
             candidates = rank_evidence(claim.strip(), request.get("top_k", 5))
+        except TimeoutError:
+            self.send_json(408, {"error": "Request body timed out"})
+            return
         except (UnicodeDecodeError, json.JSONDecodeError, AttributeError, ValueError, TypeError):
             self.send_json(400, {"error": "Send JSON with a text claim and optional top_k"})
             return

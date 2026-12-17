@@ -66,6 +66,12 @@ class AppHttpTests(unittest.TestCase):
                     urlopen(request)
                 self.assertEqual(raised.exception.code, 400)
 
+    def test_search_rejects_unsupported_content_type_and_large_body(self):
+        for data, content_type, expected in ((b'{}', 'text/plain', 415), (b'x' * 16385, 'application/json', 413)):
+            with self.subTest(expected=expected), self.assertRaises(HTTPError) as raised:
+                urlopen(Request(self.base_url + "/api/search", data=data, headers={"Content-Type": content_type}))
+            self.assertEqual(raised.exception.code, expected)
+
     def test_unknown_route_returns_not_found(self):
         with self.assertRaises(HTTPError) as raised:
             urlopen(self.base_url + "/missing")

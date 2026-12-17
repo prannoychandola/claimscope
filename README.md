@@ -161,3 +161,5 @@ The live browser page and local app both use fictional demo passages. Review lab
 MIT License for ClaimScope code. Dataset terms remain separate; see [Data and Licensing](data/SCIFACT_DATA.md).
 
 **Input and interaction guarantees:** The local API rejects blank claims and invalid limits, including for stopword-only queries. Fusion validates finite weights and unique document IDs within each active ranking; disabling a ranking with zero weight removes it from fusion. Browser searches cannot overlap and the static demo reuses its loaded fixture. These are validation changes, not new benchmark scores.
+
+**Browser/API parity:** The GitHub Pages demo builds a BM25 index once per page and sorts by unrounded scores, matching the Python API. Run `node --test tests/browser_retrieval.test.cjs` with Node.js and Python available to compare both implementations against the same checked-in fictional corpus. These checks also run in CI. The local HTTP endpoint requires JSON and limits request sizes and read time.

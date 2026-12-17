@@ -24,7 +24,7 @@ The live and local interactive demos use a fictional six-passage corpus. The Sci
 - 🔐 The browser demo makes searches on-device; no account, API key, remote inference, or saved claims are used.
 - ⚖️ Keep dataset attribution separate from the MIT license for the project code.
 
-The demo papers, claims, values, and labels are fictional interface fixtures. They are not scientific sources and their scores are not empirical research results. The browser demo's review labels are temporary and disappear when the page is closed or refreshed.
+The demo papers, claims, values, and labels are fictional interface fixtures. They are not scientific sources and their scores are not empirical research results. The browser demo's review labels are temporary and disappear when the page is closed or refreshed unless the reviewer explicitly exports a JSON file.
 
 ## 🛠️ Technology Stack
 
@@ -82,7 +82,7 @@ claimscope/
 
 ## 🚀 Try the Live Demo
 
-Open [prannoychandola.github.io/claimscope](https://prannoychandola.github.io/claimscope/). The hosted page runs the BM25 search in your browser using the fictional six-passage corpus. No query or review label is sent to a server or saved.
+Open [prannoychandola.github.io/claimscope](https://prannoychandola.github.io/claimscope/). The hosted page runs the BM25 search in your browser using the fictional six-passage corpus. No query or review label is sent to a server or automatically saved.
 
 ## 🖥️ Run Locally
 
@@ -100,7 +100,7 @@ py -3 app.py
 python3 app.py
 ```
 
-Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with `Ctrl+C`. The local demo searches only the fictional six-passage corpus. Claims and review labels are not saved.
+Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with `Ctrl+C`. The local demo searches only the fictional six-passage corpus. Claims and review labels are not automatically saved.
 
 ## 🧪 Checks
 
@@ -150,7 +150,7 @@ ClaimScope's code is released under the [MIT License](LICENSE). SciFact has sepa
 
 BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The local research toolkit also provides optional normalized Sentence Transformer cosine retrieval, BM25/TF-IDF plus dense reciprocal-rank fusion, and a bounded optional cross-encoder reranker. These neural paths are separate from the static browser demo and are not included in the committed SciFact metrics until they are run on that benchmark. A high retrieval score means lexical relevance, not that a passage supports a claim.
 
-The live browser page and local app both use fictional demo passages. Review labels are not persisted. Benchmark scores are from the dev split; the neural report includes query-bootstrap confidence intervals and paired NDCG@5 randomization tests. The official SciFact test labels are not public.
+The live browser page and local app both use fictional demo passages. Review labels are not persisted automatically. Benchmark scores are from the dev split; the neural report includes query-bootstrap confidence intervals and paired NDCG@5 randomization tests. The official SciFact test labels are not public.
 
 ## 👨‍💻 Author
 
@@ -163,3 +163,13 @@ MIT License for ClaimScope code. Dataset terms remain separate; see [Data and Li
 **Input and interaction guarantees:** The local API rejects blank claims and invalid limits, including for stopword-only queries. Fusion validates finite weights and unique document IDs within each active ranking; disabling a ranking with zero weight removes it from fusion. Browser searches cannot overlap and the static demo reuses its loaded fixture. These are validation changes, not new benchmark scores.
 
 **Browser/API parity:** The GitHub Pages demo builds a BM25 index once per page and sorts by unrounded scores, matching the Python API. Run `node --test tests/browser_retrieval.test.cjs` with Node.js and Python available to compare both implementations against the same checked-in fictional corpus. These checks also run in CI. The local HTTP endpoint requires JSON and limits request sizes and read time.
+
+### Manual review and agreement
+
+Choose verdicts on the retrieved passages and use **Export review JSON** to download the claim, exact evidence snapshots, rankings, and labels (unreviewed items are null). Nothing is persisted automatically or uploaded. To compare two independent manual reviews of the same evidence, run:
+
+```bash
+python review_quality.py reviewer-a.json reviewer-b.json
+```
+
+The report validates evidence identity, calculates paired coverage, exact agreement and Cohen's kappa, and lists disagreements by passage ID. Undefined kappa is reported as null. This supports human quality assurance; agreement is not evidence correctness or an automated entailment judgment.

@@ -94,4 +94,7 @@ footer { display: flex; justify-content: space-between; max-width: 1120px; margi
   .review-control { align-items: flex-start; flex-direction: column; }
   footer { padding: 18px; gap: 14px; flex-wrap: wrap; }
 }
-
+.review-export { display:flex; gap:12px; align-items:center; flex-wrap:wrap; margin:16px 0; }
+.review-export button { padding:9px 14px; border:1px solid currentColor; border-radius:8px; background:transparent; color:inherit; font:inherit; cursor:pointer; }
+.review-export button:disabled { opacity:.45; cursor:not-allowed; }
+.review-export span { font-size:.85rem; }

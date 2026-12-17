@@ -52,6 +52,7 @@
         <span id="result-count" class="result-count"></span>
       </div>
       <div class="notice"><span class="notice-icon">i</span><p>Lexical retrieval finds potentially relevant passages. A match does <strong>not</strong> mean the passage supports the claim.</p></div>
+      <div class="review-export"><button type="button" id="export-review" disabled>Export review JSON</button><span id="review-progress" role="status"></span></div>
       <div id="results-list" class="results-list"></div>
     </section>
 
@@ -59,7 +60,7 @@
       <div class="method-icon">⌕</div>
       <div>
         <h2>A deliberately simple baseline</h2>
-        <p>This version ranks passages with BM25 and shows term coverage. Verdict controls are for human review only; labels are not saved. The included papers are fictional interface fixtures, not scientific sources.</p>
+        <p>This version ranks passages with BM25 and shows term coverage. Verdict controls are for human review only; labels are not saved automatically; export is optional. The included papers are fictional interface fixtures, not scientific sources.</p>
       </div>
     </section>
   </main>
@@ -68,6 +69,7 @@
     <span>ClaimScope <span class="footer-version">v0.1</span></span>
     <span>Local-first · No claims or labels are stored</span>
   </footer>
+  <script src="/review.js" defer></script>
   <script src="/app.js" defer></script>
 </body>
 </html>

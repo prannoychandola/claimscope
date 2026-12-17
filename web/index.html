@@ -8,6 +8,7 @@
   <title>ClaimScope | Scientific evidence review</title>
   <link rel="stylesheet" href="styles.css">
   <script src="retrieval.js" defer></script>
+  <script src="review.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
@@ -37,10 +38,11 @@
     <section id="results-section" class="results" hidden aria-live="polite">
       <div class="results-head"><div><p class="eyebrow">CANDIDATE PASSAGES</p><h2>Evidence to inspect</h2></div><span id="result-count" class="counter"></span></div>
       <div class="notice"><b>!</b><p>A lexical match is a retrieval signal. It does <strong>not</strong> mean the passage supports or refutes your claim.</p></div>
+      <div class="review-export"><button type="button" id="export-review" disabled>Export review JSON</button><span id="review-progress" role="status"></span></div>
       <div id="results-list" class="result-list"></div>
     </section>
     <section class="about">
-      <div class="about-mark">⌕</div><div><p class="eyebrow">WHAT THIS DEMO DOES</p><h2>A simple retrieval baseline, with review left to you.</h2><p>This page runs BM25 in your browser against six fictional passages. It sends no query to a server, stores no claims or labels, and makes no support/refutation judgment. The passages are interface fixtures, not scientific sources.</p><a href="https://github.com/prannoychandola/claimscope">Explore the project and SciFact benchmark ↗</a></div>
+      <div class="about-mark">⌕</div><div><p class="eyebrow">WHAT THIS DEMO DOES</p><h2>A simple retrieval baseline, with review left to you.</h2><p>This page runs BM25 in your browser against six fictional passages. It sends no query to a server, stores no claims or labels automatically, and makes no support/refutation judgment. The passages are interface fixtures, not scientific sources.</p><a href="https://github.com/prannoychandola/claimscope">Explore the project and SciFact benchmark ↗</a></div>
     </section>
     <section class="benchmark">
       <div><p class="eyebrow">SEPARATE OFFLINE EVALUATION</p><h2>SciFact development split</h2><p>The repository includes a separate command-line evaluator over the SciFact development data. Those scores measure evidence-document retrieval, not claim verification, and are not produced by this six-passage browser demo.</p></div>
@@ -49,6 +51,6 @@
       <a class="report-link" href="https://github.com/prannoychandola/claimscope/blob/main/benchmarks/scifact-dev-2026-11-12.md">Read benchmark report ↗</a>
     </section>
   </main>
-  <footer><a href="./">ClaimScope <span>v0.2</span></a><span>Browser-only demo · Nothing is saved</span><a href="https://github.com/prannoychandola/claimscope">GitHub ↗</a></footer>
+  <footer><a href="./">ClaimScope <span>v0.2</span></a><span>Browser-only demo · Nothing is saved automatically</span><a href="https://github.com/prannoychandola/claimscope">GitHub ↗</a></footer>
 </body>
 </html>

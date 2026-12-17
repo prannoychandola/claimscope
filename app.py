@@ -18,6 +18,7 @@ DEMO_RETRIEVER = BM25Retriever([
 STATIC = {
     "/": ("static/index.html", "text/html; charset=utf-8"),
     "/app.js": ("static/app.js", "text/javascript; charset=utf-8"),
+    "/review.js": ("web/review.js", "text/javascript; charset=utf-8"),
     "/styles.css": ("static/styles.css", "text/css; charset=utf-8"),
 }
 

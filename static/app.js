@@ -4,15 +4,25 @@ const errorMessage = document.querySelector("#error-message");
 const resultsSection = document.querySelector("#results-section");
 const resultsList = document.querySelector("#results-list");
 const resultCount = document.querySelector("#result-count");
+const exportButton = document.querySelector("#export-review");
+const reviewProgress = document.querySelector("#review-progress");
+let reviewSession = null;
+let reviewTotal = 0;
+function updateReviewProgress() {
+  exportButton.disabled = !reviewSession || reviewTotal === 0;
+  reviewProgress.textContent = reviewSession ? reviewSession.count() + " of " + reviewTotal + " reviewed · export includes claim and evidence" : "";
+}
+exportButton.addEventListener("click", () => { if (reviewSession) ClaimScopeReview.download(reviewSession); });
 
 document.querySelectorAll("[data-sample]").forEach((button) => {
   button.addEventListener("click", () => {
+    if (searchButton.disabled) return;
     input.value = button.dataset.sample;
     input.focus();
   });
 });
 
-function makeVerdictControl() {
+function makeVerdictControl(id) {
   const wrap = document.createElement("div");
   wrap.className = "review-control";
   const label = document.createElement("span");
@@ -37,6 +47,8 @@ function makeVerdictControl() {
       });
       button.setAttribute("aria-pressed", "true");
       label.textContent = "YOUR REVIEW · " + value.toUpperCase();
+      reviewSession.setVerdict(id, value);
+      updateReviewProgress();
     });
     choices.append(button);
   });
@@ -82,7 +94,7 @@ function renderCandidate(item, index, maxScore) {
   meta.className = "candidate-meta";
   meta.textContent = "Fictional demo passage · query term coverage " + (item.query_term_coverage * 100).toFixed(0) + "%";
 
-  const review = makeVerdictControl();
+  const review = makeVerdictControl(item.id);
   card.style.animationDelay = (index * 55) + "ms";
   card.append(top, title, excerpt, meta, review);
   return card;
@@ -112,6 +124,9 @@ async function search() {
     if (!response.ok) throw new Error(data.error || "Search failed.");
     resultsList.replaceChildren();
     const candidates = data.candidates || [];
+    reviewSession = ClaimScopeReview.createSession(claim, candidates);
+    reviewTotal = candidates.length;
+    updateReviewProgress();
     resultCount.textContent = candidates.length + " passages";
     if (candidates.length === 0 || candidates.every((candidate) => candidate.retrieval_score === 0)) {
       const empty = document.createElement("div");

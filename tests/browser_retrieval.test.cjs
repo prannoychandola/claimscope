@@ -23,3 +23,16 @@ test("browser ranking rejects invalid inputs and sorts ties deterministically", 
   const tie = createBM25([{id:"b", title:"same", section:"", text:"word"}, {id:"A", title:"same", section:"", text:"word"}]);
   assert.deepEqual(tie("word").map(doc => doc.id), ["A", "b"]);
 });
+test("manual review export ties labels to exact candidate snapshots", () => {
+  const {createSession} = require("../web/review.js");
+  const candidates = rank(documents[0].title);
+  const session = createSession("fixture claim", candidates);
+  session.setVerdict(candidates[0].id,"partial");
+  assert.equal(session.count(),1);
+  assert.equal(session.export().candidates[0].verdict,"partial");
+  assert.equal(session.export().candidates[0].text,candidates[0].text);
+  assert.throws(() => session.setVerdict("unknown","supports"), /Unknown/);
+  assert.throws(() => session.setVerdict(candidates[0].id,"invalid"), /Unknown/);
+  const next = createSession("new claim", candidates);
+  assert.equal(next.count(),0);
+});

@@ -28,6 +28,7 @@ class AppHttpTests(unittest.TestCase):
         for path, expected in (
             ("/", b"ClaimScope"),
             ("/app.js", b"/api/search"),
+            ("/review.js", b"createSession"),
             ("/styles.css", b"font-family"),
         ):
             with self.subTest(path=path), urlopen(self.base_url + path) as response:

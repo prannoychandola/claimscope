@@ -57,6 +57,15 @@ class AppHttpTests(unittest.TestCase):
             urlopen(request)
         self.assertEqual(raised.exception.code, 400)
 
+    def test_search_rejects_blank_claim_and_invalid_limit(self):
+        for payload in ({"claim": "  "}, {"claim": "the and", "top_k": False}):
+            with self.subTest(payload=payload):
+                request = Request(self.base_url + "/api/search", data=json.dumps(payload).encode(),
+                                  headers={"Content-Type": "application/json"})
+                with self.assertRaises(HTTPError) as raised:
+                    urlopen(request)
+                self.assertEqual(raised.exception.code, 400)
+
     def test_unknown_route_returns_not_found(self):
         with self.assertRaises(HTTPError) as raised:
             urlopen(self.base_url + "/missing")

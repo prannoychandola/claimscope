@@ -89,6 +89,7 @@ function renderCandidate(item, index, maxScore) {
 }
 
 async function search() {
+  if (searchButton.disabled) return;
   const claim = input.value.trim();
   errorMessage.hidden = true;
   if (!claim) {
@@ -98,6 +99,7 @@ async function search() {
     return;
   }
   searchButton.disabled = true;
+  input.disabled = true;
   searchButton.querySelector("span:first-child").textContent = "Searching…";
   resultsSection.hidden = true;
   try {
@@ -129,6 +131,7 @@ async function search() {
     errorMessage.hidden = false;
   } finally {
     searchButton.disabled = false;
+    input.disabled = false;
     searchButton.querySelector("span:first-child").textContent = "Find evidence";
   }
 }

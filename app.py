@@ -86,8 +86,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             request = json.loads(self.rfile.read(length).decode("utf-8"))
             claim = request.get("claim", "")
-            if not isinstance(claim, str) or len(claim) > 2_000:
-                raise ValueError("Claim must be text up to 2,000 characters")
+            if not isinstance(claim, str) or not claim.strip() or len(claim) > 2_000:
+                raise ValueError("Claim must be non-empty text up to 2,000 characters")
             candidates = rank_evidence(claim.strip(), request.get("top_k", 5))
         except (UnicodeDecodeError, json.JSONDecodeError, AttributeError, ValueError, TypeError):
             self.send_json(400, {"error": "Send JSON with a text claim and optional top_k"})

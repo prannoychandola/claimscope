@@ -52,6 +52,10 @@ class RetrievalHit:
 
 class BM25Retriever:
     def __init__(self, documents: list[tuple[str, str]], k1: float = 1.5, b: float = 0.75):
+        if isinstance(k1, bool) or not isinstance(k1, (int, float)) or not math.isfinite(k1) or k1 <= 0:
+            raise ValueError("k1 must be finite and positive")
+        if isinstance(b, bool) or not isinstance(b, (int, float)) or not math.isfinite(b) or not 0 <= b <= 1:
+            raise ValueError("b must be finite and between 0 and 1")
         self.ids, texts = _validate_documents(documents)
         self.tokens = [tokenize(text) for text in texts]
         self.lengths = [len(tokens) for tokens in self.tokens]
@@ -64,6 +68,7 @@ class BM25Retriever:
             self.document_frequency.update(set(tokens))
 
     def search(self, query: str, top_k: int = 5) -> list[RetrievalHit]:
+        limit = _validate_top_k(top_k)
         terms = tokenize(query)
         if not terms:
             return []
@@ -87,7 +92,7 @@ class BM25Retriever:
             coverage = len(unique_terms.intersection(frequencies)) / max(len(unique_terms), 1)
             scored.append(RetrievalHit(self.ids[index], score, coverage))
         scored.sort(key=lambda hit: (-hit.score, hit.doc_id))
-        return scored[:_validate_top_k(top_k)]
+        return scored[:limit]
 
 
 class TfidfRetriever:
@@ -111,6 +116,7 @@ class TfidfRetriever:
             self.norms.append(math.sqrt(sum(value * value for value in vector.values())) or 1.0)
 
     def search(self, query: str, top_k: int = 5) -> list[RetrievalHit]:
+        limit = _validate_top_k(top_k)
         terms = tokenize(query)
         if not terms:
             return []
@@ -133,7 +139,7 @@ class TfidfRetriever:
             coverage = len(common) / max(len(unique_terms), 1)
             scored.append(RetrievalHit(doc_id, score, coverage))
         scored.sort(key=lambda hit: (-hit.score, hit.doc_id))
-        return scored[:_validate_top_k(top_k)]
+        return scored[:limit]
 
 
 
@@ -145,16 +151,27 @@ def reciprocal_rank_fusion(
 ) -> list[RetrievalHit]:
     """Fuse ranked candidates without mixing incomparable raw scores."""
     limit = _validate_top_k(top_k)
-    if rank_constant < 1:
+    if isinstance(rank_constant, bool) or not isinstance(rank_constant, int) or rank_constant < 1:
         raise ValueError("rank_constant must be a positive integer")
     if weights is None:
         weights = [1.0] * len(ranked_lists)
-    if len(weights) != len(ranked_lists) or any(weight < 0 for weight in weights):
-        raise ValueError("weights must be non-negative and match the number of rankings")
+    if len(weights) != len(ranked_lists) or any(
+        isinstance(weight, bool) or not isinstance(weight, (int, float))
+        or not math.isfinite(weight) or weight < 0 for weight in weights
+    ):
+        raise ValueError("weights must be finite, non-negative, and match the number of rankings")
+    if ranked_lists and not any(weights):
+        raise ValueError("At least one ranking must have a positive weight")
     scores: dict[str, float] = {}
     coverage: dict[str, float] = {}
     for hits, weight in zip(ranked_lists, weights):
+        if weight == 0:
+            continue
+        seen: set[str] = set()
         for rank, hit in enumerate(hits, start=1):
+            if hit.doc_id in seen:
+                raise ValueError("A ranking must not contain duplicate document IDs")
+            seen.add(hit.doc_id)
             scores[hit.doc_id] = scores.get(hit.doc_id, 0.0) + weight / (rank_constant + rank)
             coverage[hit.doc_id] = max(coverage.get(hit.doc_id, 0.0), hit.query_term_coverage)
     fused = [RetrievalHit(doc_id, score, coverage[doc_id]) for doc_id, score in scores.items()]

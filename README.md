@@ -1,4 +1,4 @@
-# 🔎 ClaimScope
+# ClaimScope — Scientific Evidence Retrieval
 
 ### Scientific evidence retrieval for claim review
 
@@ -8,9 +8,21 @@
 
 [🌐 Try the live browser demo](https://prannoychandola.github.io/claimscope/) · [View the GitHub repository](https://github.com/prannoychandola/claimscope) · [View benchmark report](benchmarks/scifact-neural-dev-2026-11-28.md) · [View CI checks](https://github.com/prannoychandola/claimscope/actions)
 
+## Project at a glance
+
+| Dimension | Implementation |
+| --- | --- |
+| Core | Python BM25, TF-IDF, optional dense retrieval, weighted RRF and cross-encoder reranking |
+| Evaluation | SciFact dev: 5,183 abstracts, 188 evidence-bearing claims, five retrieval configurations |
+| Review | Exact evidence snapshots, explicit manual verdicts, JSON export and reviewer agreement |
+| Interfaces | Python CLI and local HTTP API; static GitHub Pages fixture demo |
+| Validation | Unit/HTTP checks, browser/Python ranking parity, reproducible benchmark reports |
+
+**Result:** hybrid RRF + CrossEncoder achieved Recall@5 **0.928** versus BM25 **0.872**; the reranker's mean CPU query time was **8.30 seconds**. These measured dev-set results are relevance retrieval, not support/refute accuracy. [Read the full neural benchmark](benchmarks/scifact-neural-dev-2026-11-28.md).
+
 ## 📖 Overview
 
-Scientific claims are easier to review when the sources behind them are surfaced directly. ClaimScope provides a Python-first local web app, Python command-line review workflow, an optional static browser demo, and reproducible BM25 and TF-IDF retrieval baselines evaluated on the SciFact development split.
+Scientific claims are easier to review when the sources behind them are surfaced directly. ClaimScope provides a Python-first local web app, Python command-line review workflow, an optional static browser demo, and reproducible lexical, dense, hybrid and cross-encoder retrieval experiments evaluated on the SciFact development split.
 
 The live and local interactive demos use a fictional six-passage corpus. The SciFact evaluator is a separate command-line tool and measures evidence-document retrieval only. Neither demo nor evaluator predicts whether evidence supports or refutes a claim.
 
@@ -19,7 +31,7 @@ The live and local interactive demos use a fictional six-passage corpus. The Sci
 - 🔎 Search a claim against the demo corpus with BM25, in the browser or through the local app.
 - 🧾 Inspect ranked passage candidates and their retrieval signals.
 - 👤 Mark passages for human review as supports, contradicts, partial, or insufficient.
-- 📊 Compare BM25 and unigram TF-IDF on the SciFact development split.
+- 📊 Compare BM25, unigram TF-IDF, MiniLM dense retrieval, hybrid RRF and cross-encoder reranking on the SciFact development split.
 - 🧪 Run unit and HTTP integration checks, plus a demo-fixture evaluation.
 - 🔐 The browser demo makes searches on-device; no account, API key, remote inference, or saved claims are used.
 - ⚖️ Keep dataset attribution separate from the MIT license for the project code.
@@ -60,7 +72,9 @@ SciFact claims + abstracts → lexical / dense / hybrid retrieval → optional r
 ```text
 claimscope/
 ├── app.py                         Local demo server and search API
-├── retrieval.py                   BM25 and TF-IDF implementations
+├── retrieval.py                   Canonical lexical, dense, fusion and reranking implementations
+├── claimscope_cli.py              CLI retrieval and review snapshot export
+├── review_quality.py              Independent review agreement analysis
 ├── static/                        Local app browser interface
 ├── web/                           GitHub Pages browser demo
 ├── data/
@@ -114,6 +128,13 @@ python3 app.py
 
 Open [http://127.0.0.1:8000](http://127.0.0.1:8000). Stop the server with `Ctrl+C`. The local demo searches only the fictional six-passage corpus. Claims and review labels are not automatically saved.
 
+### Local HTTP interface
+
+- `GET /api/health`: readiness.
+- `POST /api/search`: JSON claim and bounded result count, ranked by the canonical Python BM25 implementation.
+
+See [app.py](app.py) for the request/response contract and [tests/test_app.py](tests/test_app.py) for validation cases. The server is a local research demo, not a public production service.
+
 ## 🧪 Checks
 
 Run the project tests and demo fixture evaluation from the repository root:
@@ -133,8 +154,11 @@ SciFact contains scientific claims paired with evidence documents and sentence-l
 |---|---:|---:|---:|---:|
 | BM25 | 0.712 | 0.872 | 0.931 | 0.790 |
 | Unigram TF-IDF | 0.626 | 0.869 | 0.905 | 0.734 |
+| Dense MiniLM | 0.613 | 0.869 | 0.912 | 0.726 |
+| Hybrid RRF | 0.683 | 0.901 | 0.945 | 0.795 |
+| Hybrid RRF + CrossEncoder | 0.760 | 0.928 | 0.961 | 0.847 |
 
-This run used 5,183 abstracts and 188 evidence-bearing claims. BM25 and TF-IDF were nearly tied on Recall@5; BM25 ranked the first relevant document higher on average. These are retrieval-only dev-set results, not support/refute classification, hidden test-set results, or state-of-the-art claims. The baseline report includes input SHA-256 hashes in [`benchmarks/scifact-dev-2026-11-12.md`](benchmarks/scifact-dev-2026-11-12.md). The completed [neural and hybrid evaluation](benchmarks/scifact-neural-dev-2026-11-28.md) reports Recall@k, MRR@k, NDCG@k, confidence intervals, paired significance tests, index build time, latency, and memory. It is document retrieval only, not support/refute classification.
+This run used 5,183 abstracts and 188 evidence-bearing claims. BM25 and TF-IDF were nearly tied on Recall@5; BM25 ranked the first relevant document higher on average. These are retrieval-only dev-set results, not support/refute classification, hidden test-set results, or state-of-the-art claims. The baseline report includes input SHA-256 hashes in [`benchmarks/scifact-dev-2026-11-12.md`](benchmarks/scifact-dev-2026-11-12.md). The completed [neural and hybrid evaluation](benchmarks/scifact-neural-dev-2026-11-28.md) reports Recall@k, MRR@k, NDCG@k, confidence intervals, paired significance tests, index build time, latency, and memory. It is document retrieval only, not support/refute classification. On this dev run the reranked hybrid improved NDCG@5 from 0.807 to 0.860 (paired randomization p=0.0086); mean BM25 query latency was 22.7 ms versus 8,303.8 ms for reranking. Dense indexing and model loading add setup and resource cost.
 
 ### Reproduce the benchmark
 
@@ -146,7 +170,7 @@ This run used 5,183 abstracts and 188 evidence-bearing claims. BM25 and TF-IDF w
 python scripts/evaluate_scifact.py --data-dir data/scifact --split dev
 ```
 
-For neural runs, install the optional pinned dependencies first: `python -m pip install -r requirements-dense.txt`. The baseline command compares BM25 and TF-IDF. To include Sentence Transformer dense retrieval and BM25/dense reciprocal-rank fusion, add `--include-neural`. Add `--rerank` to rerank the top 100 hybrid candidates with the configured CrossEncoder. `--profile-sizes` measures index build time, mean/P95 query latency, Python-traced heap, and dense-vector storage bytes at up to three corpus sizes. Dense scoring uses NumPy when available and caches document tokens; cross-encoder inference batches 64 pairs by default. These options write measurements from your machine and dataset; no neural results are presented as completed until the full evaluation is actually run.
+For neural runs, install the optional pinned dependencies first: `python -m pip install -r requirements-dense.txt`. The baseline command compares BM25 and TF-IDF. To include Sentence Transformer dense retrieval and BM25/dense reciprocal-rank fusion, add `--include-neural`. Add `--rerank` to rerank the top 100 hybrid candidates with the configured CrossEncoder. `--profile-sizes` measures index build time, mean/P95 query latency, Python-traced heap, and dense-vector storage bytes at up to three corpus sizes. Dense scoring uses NumPy when available and caches document tokens; cross-encoder inference batches 64 pairs by default. These options reproduce the benchmark and write measurements from your own machine; the linked November 28 report records the completed CPU experiment.
 
 ```bash
 python scripts/evaluate_scifact.py --data-dir data/scifact --split dev --include-neural --rerank --profile-sizes --output benchmarks/scifact-neural-report.json
@@ -160,7 +184,7 @@ ClaimScope's code is released under the [MIT License](LICENSE). SciFact has sepa
 
 ## 🔬 Method and Limitations
 
-BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The local research toolkit also provides optional normalized Sentence Transformer cosine retrieval, BM25/TF-IDF plus dense reciprocal-rank fusion, and a bounded optional cross-encoder reranker. These neural paths are separate from the static browser demo and are not included in the committed SciFact metrics until they are run on that benchmark. A high retrieval score means lexical relevance, not that a passage supports a claim.
+BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The local research toolkit also provides optional normalized Sentence Transformer cosine retrieval, BM25/TF-IDF plus dense reciprocal-rank fusion, and a bounded optional cross-encoder reranker. These neural paths are separate from the static browser demo. The completed neural SciFact report links the measured configuration, input hashes, retrieval scores, uncertainty and CPU latency. A high retrieval score means lexical relevance, not that a passage supports a claim.
 
 The live browser page and local app both use fictional demo passages. Review labels are not persisted automatically. Benchmark scores are from the dev split; the neural report includes query-bootstrap confidence intervals and paired NDCG@5 randomization tests. The official SciFact test labels are not public.
 

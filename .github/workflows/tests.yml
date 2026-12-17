@@ -21,7 +21,7 @@ jobs:
       - name: Run demo fixture evaluation
         run: python scripts/evaluate_demo.py
 
-browser-parity:
+  browser-parity:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

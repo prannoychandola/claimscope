@@ -10,7 +10,7 @@
 
 ## 📖 Overview
 
-Scientific claims are easier to review when the sources behind them are surfaced directly. ClaimScope provides a browser demo for exploring evidence candidates, a local Python web app, and reproducible BM25 and TF-IDF retrieval baselines evaluated on the SciFact development split.
+Scientific claims are easier to review when the sources behind them are surfaced directly. ClaimScope provides a Python-first local web app, Python command-line review workflow, an optional static browser demo, and reproducible BM25 and TF-IDF retrieval baselines evaluated on the SciFact development split.
 
 The live and local interactive demos use a fictional six-passage corpus. The SciFact evaluator is a separate command-line tool and measures evidence-document retrieval only. Neither demo nor evaluator predicts whether evidence supports or refutes a claim.
 
@@ -30,7 +30,7 @@ The demo papers, claims, values, and labels are fictional interface fixtures. Th
 
 | Area | Technology |
 |---|---|
-| Language | Python 3.10+ |
+| Language | Python 3.10+ (primary backend, retrieval, evaluation, review CLI and site build) |
 | Server | Python standard-library `http.server` |
 | Retrieval | BM25, unigram TF-IDF, optional Sentence Transformer dense embeddings, reciprocal-rank fusion, optional cross-encoder reranking |
 | Interface | HTML, CSS, and vanilla JavaScript |
@@ -79,6 +79,18 @@ claimscope/
 ├── requirements-dense.txt          Pinned optional neural retrieval dependency
 └── README.md
 ```
+
+## Python-first workflow
+
+The canonical implementations of BM25, TF-IDF, dense retrieval, hybrid ranking, reranking, benchmark evaluation and reviewer-agreement analysis are in Python. The local HTTP app invokes the Python ranker. Use this command-line workflow if no browser is needed:
+
+```bash
+python -m claimscope_cli "hybrid retrieval evidence recall" --top-k 3 --output reports/review.json
+```
+
+The CLI exports the same evidence snapshot format as the browser review interface. Pass explicit reviewer labels using `--verdict ID=partial` (or supports, contradicts, insufficient) after inspecting returned candidates; unlabeled results remain null. It does not generate a support verdict from a retrieval score. Compare two independent reviews with the existing Python `review_quality.py` tool. Run `python scripts/build_pages.py` to assemble the static demo using Python.
+
+JavaScript is retained for browser rendering and the standalone GitHub Pages BM25 fallback because static hosting cannot execute a server-side Python process. Its ranking is regression-tested against the canonical Python implementation. The hosted fixture is optional; no JavaScript or Node runtime is needed for the Python CLI, API or retrieval benchmarks.
 
 ## 🚀 Try the Live Demo
 

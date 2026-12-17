@@ -9,3 +9,4 @@ data/*.xlsx
 data/*.xls
 data/scifact/
 reports/
+_site/

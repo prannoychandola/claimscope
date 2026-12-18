@@ -1,0 +1,350 @@
+{
+  "dataset": "SciFact 2020 official dev",
+  "documents": 5183,
+  "evaluated_claims": 188,
+  "skipped_without_gold": 112,
+  "corpus_sha256": "b8d6c89624cb2ed74dee8938effc4f5d8bd2086887880af8110d64be4ceade62",
+  "claims_sha256": "86f0435d08fdb65d1aa41d1472684f57e6e71930626497bdf4d7a9ec1a632217",
+  "model_revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+  "model_sha256": "b941bf19f1f1283680f449fa6a7336bb5600bdcd5f84d10ddc5cd72218a0fd21",
+  "tokenizer_sha256": "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037",
+  "model": "all-MiniLM-L6-v2 quantized ONNX quint8 AVX2, mean pooled, L2 normalized, max length 256",
+  "lexical_fusion": "equal-weight BM25 + MiniLM cosine RRF, candidate depth 100, k=60",
+  "load_seconds_local": 1.843,
+  "peak_rss_mib_local": 267.69,
+  "methods": {
+    "BM25": {
+      "recall_at_5": 0.8719,
+      "mrr_at_5": 0.7904,
+      "ndcg_at_5": 0.8072,
+      "details": {
+        "metrics": {
+          "1": {
+            "recall": {
+              "mean": 0.7123,
+              "bootstrap_95_ci": [
+                0.6489,
+                0.7739
+              ]
+            },
+            "mrr": {
+              "mean": 0.7287,
+              "bootstrap_95_ci": [
+                0.6596,
+                0.7926
+              ]
+            },
+            "ndcg": {
+              "mean": 0.7287,
+              "bootstrap_95_ci": [
+                0.6649,
+                0.7926
+              ]
+            }
+          },
+          "5": {
+            "recall": {
+              "mean": 0.8719,
+              "bootstrap_95_ci": [
+                0.8245,
+                0.9162
+              ]
+            },
+            "mrr": {
+              "mean": 0.7904,
+              "bootstrap_95_ci": [
+                0.7378,
+                0.8435
+              ]
+            },
+            "ndcg": {
+              "mean": 0.8072,
+              "bootstrap_95_ci": [
+                0.7564,
+                0.8555
+              ]
+            }
+          },
+          "10": {
+            "recall": {
+              "mean": 0.9306,
+              "bootstrap_95_ci": [
+                0.8941,
+                0.9625
+              ]
+            },
+            "mrr": {
+              "mean": 0.7993,
+              "bootstrap_95_ci": [
+                0.7489,
+                0.8467
+              ]
+            },
+            "ndcg": {
+              "mean": 0.8277,
+              "bootstrap_95_ci": [
+                0.7828,
+                0.8719
+              ]
+            }
+          }
+        },
+        "latency_ms": {
+          "mean": 21.606,
+          "p95": 36.358,
+          "queries": 188
+        }
+      }
+    },
+    "TF-IDF": {
+      "recall_at_5": 0.869,
+      "mrr_at_5": 0.7344,
+      "ndcg_at_5": 0.7606,
+      "details": {
+        "metrics": {
+          "1": {
+            "recall": {
+              "mean": 0.6259,
+              "bootstrap_95_ci": [
+                0.5585,
+                0.6911
+              ]
+            },
+            "mrr": {
+              "mean": 0.6489,
+              "bootstrap_95_ci": [
+                0.5798,
+                0.7128
+              ]
+            },
+            "ndcg": {
+              "mean": 0.6489,
+              "bootstrap_95_ci": [
+                0.5798,
+                0.7128
+              ]
+            }
+          },
+          "5": {
+            "recall": {
+              "mean": 0.869,
+              "bootstrap_95_ci": [
+                0.8211,
+                0.9151
+              ]
+            },
+            "mrr": {
+              "mean": 0.7344,
+              "bootstrap_95_ci": [
+                0.6795,
+                0.7887
+              ]
+            },
+            "ndcg": {
+              "mean": 0.7606,
+              "bootstrap_95_ci": [
+                0.7104,
+                0.8086
+              ]
+            }
+          },
+          "10": {
+            "recall": {
+              "mean": 0.9049,
+              "bootstrap_95_ci": [
+                0.8631,
+                0.9426
+              ]
+            },
+            "mrr": {
+              "mean": 0.7392,
+              "bootstrap_95_ci": [
+                0.6849,
+                0.794
+              ]
+            },
+            "ndcg": {
+              "mean": 0.7734,
+              "bootstrap_95_ci": [
+                0.7268,
+                0.819
+              ]
+            }
+          }
+        },
+        "latency_ms": {
+          "mean": 19.183,
+          "p95": 26.754,
+          "queries": 188
+        }
+      }
+    },
+    "MiniLM int8 cosine": {
+      "recall_at_5": 0.8632,
+      "mrr_at_5": 0.7265,
+      "ndcg_at_5": 0.759,
+      "details": {
+        "metrics": {
+          "1": {
+            "recall": {
+              "mean": 0.6161,
+              "bootstrap_95_ci": [
+                0.5465,
+                0.6831
+              ]
+            },
+            "mrr": {
+              "mean": 0.6277,
+              "bootstrap_95_ci": [
+                0.5585,
+                0.6968
+              ]
+            },
+            "ndcg": {
+              "mean": 0.6277,
+              "bootstrap_95_ci": [
+                0.5585,
+                0.6915
+              ]
+            }
+          },
+          "5": {
+            "recall": {
+              "mean": 0.8632,
+              "bootstrap_95_ci": [
+                0.816,
+                0.9098
+              ]
+            },
+            "mrr": {
+              "mean": 0.7265,
+              "bootstrap_95_ci": [
+                0.6721,
+                0.7787
+              ]
+            },
+            "ndcg": {
+              "mean": 0.759,
+              "bootstrap_95_ci": [
+                0.709,
+                0.808
+              ]
+            }
+          },
+          "10": {
+            "recall": {
+              "mean": 0.9099,
+              "bootstrap_95_ci": [
+                0.8674,
+                0.9468
+              ]
+            },
+            "mrr": {
+              "mean": 0.7325,
+              "bootstrap_95_ci": [
+                0.6792,
+                0.7849
+              ]
+            },
+            "ndcg": {
+              "mean": 0.7753,
+              "bootstrap_95_ci": [
+                0.7268,
+                0.8205
+              ]
+            }
+          }
+        },
+        "latency_ms": {
+          "mean": 6.409,
+          "p95": 8.273,
+          "queries": 188
+        }
+      }
+    },
+    "BM25 + MiniLM int8 RRF": {
+      "recall_at_5": 0.8982,
+      "mrr_at_5": 0.7926,
+      "ndcg_at_5": 0.8126,
+      "details": {
+        "metrics": {
+          "1": {
+            "recall": {
+              "mean": 0.6881,
+              "bootstrap_95_ci": [
+                0.6231,
+                0.7533
+              ]
+            },
+            "mrr": {
+              "mean": 0.7074,
+              "bootstrap_95_ci": [
+                0.6436,
+                0.7713
+              ]
+            },
+            "ndcg": {
+              "mean": 0.7074,
+              "bootstrap_95_ci": [
+                0.6436,
+                0.7713
+              ]
+            }
+          },
+          "5": {
+            "recall": {
+              "mean": 0.8982,
+              "bootstrap_95_ci": [
+                0.8539,
+                0.9375
+              ]
+            },
+            "mrr": {
+              "mean": 0.7926,
+              "bootstrap_95_ci": [
+                0.7415,
+                0.8399
+              ]
+            },
+            "ndcg": {
+              "mean": 0.8126,
+              "bootstrap_95_ci": [
+                0.7679,
+                0.856
+              ]
+            }
+          },
+          "10": {
+            "recall": {
+              "mean": 0.9356,
+              "bootstrap_95_ci": [
+                0.9011,
+                0.9668
+              ]
+            },
+            "mrr": {
+              "mean": 0.7974,
+              "bootstrap_95_ci": [
+                0.7512,
+                0.8418
+              ]
+            },
+            "ndcg": {
+              "mean": 0.8266,
+              "bootstrap_95_ci": [
+                0.7827,
+                0.8681
+              ]
+            }
+          }
+        },
+        "latency_ms": {
+          "mean": 34.44,
+          "p95": 50.558,
+          "queries": 188
+        }
+      }
+    }
+  },
+  "notice": "Dev-set evidence-document retrieval only. This is a separate quantized experiment, not the original full-precision or CrossEncoder run. Local CPU latency is not Render service latency."
+}

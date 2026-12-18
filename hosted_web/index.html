@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f4f2ed">
+  <title>ClaimScope | Evidence review</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="ClaimScope home"><span class="brand-mark">C</span><span>ClaimScope</span></a>
+    <div class="mode-pill"><span class="pulse"></span> Live Python backend · SciFact</div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <p class="eyebrow">SCIENTIFIC EVIDENCE REVIEW</p>
+      <h1>Follow the claim<br><em>back to its evidence.</em></h1>
+      <p class="lede">Search 5,183 scientific abstracts with lexical, neural or hybrid retrieval. Inspect exact candidate sentences and make your own review.</p>
+    </section>
+
+    <section class="workspace" aria-labelledby="claim-label">
+      <div class="input-card">
+        <div class="input-heading">
+          <div>
+            <label id="claim-label" for="claim-input">Claim to investigate</label>
+            <p>Try an annotated dev-set example or write a research query. Do not enter private information.</p>
+          </div>
+          <span class="step">01 / CLAIM</span>
+        </div>
+        <textarea id="claim-input" rows="3" maxlength="2000" placeholder="Enter a scientific claim or choose a sample…"></textarea>
+        <div class="retrieval-controls">
+          <label for="method">Retrieval method <select id="method">
+            <option value="hybrid">Hybrid · BM25 + MiniLM</option>
+            <option value="dense">Neural · MiniLM (quantized)</option>
+            <option value="bm25">Lexical · BM25</option>
+            <option value="tfidf">Lexical · TF-IDF</option>
+          </select></label>
+          <label for="top-k">Results <select id="top-k"><option>5</option><option>10</option><option>3</option></select></label>
+        </div>
+        <div class="form-foot">
+          <div class="sample-wrap" id="samples"><span class="sample-label">SAMPLE CLAIMS</span></div>
+          <button id="search-button" class="primary-button"><span>Find evidence</span><span aria-hidden="true">↗</span></button>
+        </div>
+        <p id="error-message" class="error" role="alert" hidden></p>
+      </div>
+    </section>
+
+    <section id="results-section" class="results-section" hidden aria-live="polite">
+      <div class="results-head">
+        <div>
+          <p class="eyebrow">02 / CANDIDATE PASSAGES</p>
+          <h2>Evidence to inspect</h2>
+        </div>
+        <span id="result-count" class="result-count"></span>
+      </div>
+      <div class="notice"><span class="notice-icon">i</span><p>Retrieval finds potentially relevant documents and selects exact abstract sentences by lexical overlap. A match does <strong>not</strong> mean the passage supports the claim.</p></div>
+      <div class="review-export"><button type="button" id="export-review" disabled>Export review JSON</button><span id="review-progress" role="status"></span></div>
+      <div id="results-list" class="results-list"></div>
+    </section>
+
+    <section class="method-note">
+      <div class="method-icon">⌕</div>
+      <div>
+        <h2>Reproducible retrieval, not automatic fact-checking</h2>
+        <p>The server runs BM25, TF-IDF, quantized ONNX MiniLM cosine similarity and BM25/dense reciprocal rank fusion over SciFact. Every search runs in Python; labels stay in your browser until you export. The result is a relevance ranking, not an evidence verdict or clinical guidance.</p>
+      </div>
+    </section>
+    <section class="method-note benchmark-panel">
+      <div class="method-icon">↗</div>
+      <div>
+        <h2>Development-set retrieval benchmark</h2>
+        <p>Official SciFact development split; 188 evidence-bearing claims. Metrics measure document retrieval, not scientific verification. The ONNX int8 results below are measured independently of the original full-precision cross-encoder experiment.</p>
+        <div id="benchmark-summary" class="benchmark-summary">Loading benchmark…</div>
+        <p><a href="https://github.com/prannoychandola/claimscope/blob/main/benchmarks/scifact-neural-dev-2026-11-28.md">Original neural + cross-encoder report ↗</a> · <a href="https://github.com/prannoychandola/claimscope">Source code ↗</a></p>
+      </div>
+    </section>
+    <section class="method-note">
+      <div class="method-icon">i</div>
+      <div><h2>Sources and dataset attribution</h2><p>SciFact: Wadden et al., <em>Fact or Fiction: Verifying Scientific Claims</em> (EMNLP 2020). Abstract corpus: Semantic Scholar S2ORC, ODC-By 1.0; sample claims: CC BY 4.0. <a href="https://github.com/allenai/scifact">Dataset and citation ↗</a> · <a href="https://github.com/allenai/scifact/blob/master/LICENSE.md">Dataset license ↗</a> · <a href="https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2">MiniLM model card ↗</a></p></div>
+    </section>
+  </main>
+
+  <footer>
+    <span>ClaimScope <span class="footer-version">Live SciFact</span></span>
+    <span>No account · no automatic persistence · <a href="https://prannoychandola.github.io/claimscope/">Instant browser fallback</a></span>
+  </footer>
+  <script src="/review.js" defer></script>
+  <script src="/app.js" defer></script>
+</body>
+</html>

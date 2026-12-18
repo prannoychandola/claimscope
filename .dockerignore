@@ -1,0 +1,9 @@
+.git
+__pycache__
+*.pyc
+.venv
+_site
+hosted-data
+data/scifact
+model
+*.tar.gz

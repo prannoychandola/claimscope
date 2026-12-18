@@ -6,13 +6,16 @@ import argparse
 import json
 from collections import Counter
 from pathlib import Path
+from hosted_retrieval import CORPUS_SHA
 
 LABELS = ("supports", "contradicts", "partial", "insufficient")
 
 
 def read_review(payload: dict) -> tuple[str, dict]:
-    if not isinstance(payload, dict) or payload.get("schema_version") != 1 or payload.get("corpus") != "fictional demo corpus":
+    if not isinstance(payload, dict) or payload.get("schema_version") != 1 or payload.get("corpus") not in ("fictional demo corpus", "SciFact 2020"):
         raise ValueError("Unsupported review format.")
+    if payload["corpus"] == "SciFact 2020" and payload.get("corpus_sha256") != CORPUS_SHA:
+        raise ValueError("Unknown SciFact corpus revision.")
     claim = payload.get("claim")
     candidates = payload.get("candidates")
     if not isinstance(claim, str) or not claim.strip() or not isinstance(candidates, list):
@@ -35,7 +38,7 @@ def read_review(payload: dict) -> tuple[str, dict]:
 def compare_reviews(first: dict, second: dict) -> dict:
     claim_a, a = read_review(first)
     claim_b, b = read_review(second)
-    if claim_a != claim_b or set(a) != set(b):
+    if first.get("corpus") != second.get("corpus") or claim_a != claim_b or set(a) != set(b):
         raise ValueError("Reviews must cover the same claim and candidate IDs.")
     for doc_id in a:
         if any(a[doc_id][field] != b[doc_id][field] for field in ("title", "section", "text")):

@@ -1,0 +1,5 @@
+Flask>=3.0,<4
+gunicorn>=22,<24
+numpy>=1.26,<3
+onnxruntime==1.23.2
+tokenizers==0.22.1

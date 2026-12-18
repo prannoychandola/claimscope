@@ -1,7 +1,7 @@
 "use strict";
 const ClaimScopeReview = (() => {
   const verdicts = new Set(["supports", "contradicts", "partial", "insufficient"]);
-  function createSession(claim, candidates) {
+  function createSession(claim, candidates, metadata = {}) {
     if (typeof claim !== "string" || !claim.trim() || claim.length > 2000 || !Array.isArray(candidates)) {
       throw new Error("Invalid review input");
     }
@@ -22,7 +22,9 @@ const ClaimScopeReview = (() => {
       },
       count() { return labels.size; },
       export() {
-        return {schema_version:1, corpus:"fictional demo corpus", claim:claim.trim(), method:"BM25",
+        const corpus = metadata.corpus === "SciFact 2020" ? "SciFact 2020" : "fictional demo corpus";
+        const provenance = corpus === "SciFact 2020" ? {corpus_sha256:metadata.corpus_sha256,model_revision:metadata.model_revision} : {};
+        return {schema_version:1, corpus, claim:claim.trim(), method:typeof metadata.method === "string" ? metadata.method : "BM25", ...provenance,
           candidates:evidence.map(item => ({...item, verdict:labels.get(item.id) || null}))};
       }
     };

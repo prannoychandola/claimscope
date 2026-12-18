@@ -10,3 +10,6 @@ data/*.xls
 data/scifact/
 reports/
 _site/
+
+# Runtime corpus and model downloads remain outside version control.
+hosted-data/

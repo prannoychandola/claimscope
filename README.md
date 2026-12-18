@@ -6,7 +6,7 @@
 
 > ClaimScope retrieves passages that may be relevant to a scientific claim and leaves support or contradiction judgments to a human reviewer. It is a research prototype, not an automatic fact-checker.
 
-[🌐 Try the live browser demo](https://prannoychandola.github.io/claimscope/) · [View the GitHub repository](https://github.com/prannoychandola/claimscope) · [View benchmark report](benchmarks/scifact-neural-dev-2026-11-28.md) · [View CI checks](https://github.com/prannoychandola/claimscope/actions)
+[🌐 Launch live SciFact retrieval](https://claimscope-live.onrender.com/) · [Instant static fallback](https://prannoychandola.github.io/claimscope/) · [View the GitHub repository](https://github.com/prannoychandola/claimscope) · [View benchmark report](benchmarks/scifact-neural-dev-2026-11-28.md) · [View CI checks](https://github.com/prannoychandola/claimscope/actions)
 
 ## Project at a glance
 
@@ -15,7 +15,7 @@
 | Core | Python BM25, TF-IDF, optional dense retrieval, weighted RRF and cross-encoder reranking |
 | Evaluation | SciFact dev: 5,183 abstracts, 188 evidence-bearing claims, five retrieval configurations |
 | Review | Exact evidence snapshots, explicit manual verdicts, JSON export and reviewer agreement |
-| Interfaces | Python CLI and local HTTP API; static GitHub Pages fixture demo |
+| Interfaces | Live Flask/Python API on Render; Python CLI and local HTTP API; static GitHub Pages fallback |
 | Validation | Unit/HTTP checks, browser/Python ranking parity, reproducible benchmark reports |
 
 **Result:** hybrid RRF + CrossEncoder achieved Recall@5 **0.928** versus BM25 **0.872**; the reranker's mean CPU query time was **8.30 seconds**. These measured dev-set results are relevance retrieval, not support/refute accuracy. [Read the full neural benchmark](benchmarks/scifact-neural-dev-2026-11-28.md).
@@ -24,11 +24,11 @@
 
 Scientific claims are easier to review when the sources behind them are surfaced directly. ClaimScope provides a Python-first local web app, Python command-line review workflow, an optional static browser demo, and reproducible lexical, dense, hybrid and cross-encoder retrieval experiments evaluated on the SciFact development split.
 
-The live and local interactive demos use a fictional six-passage corpus. The SciFact evaluator is a separate command-line tool and measures evidence-document retrieval only. Neither demo nor evaluator predicts whether evidence supports or refutes a claim.
+The live Render application searches all 5,183 SciFact abstracts using real Python BM25, TF-IDF, quantized ONNX MiniLM cosine and BM25/dense RRF. The local standard-library app and instant GitHub Pages fallback use a fictional six-passage corpus. Neither the public app, local fixture nor evaluator predicts whether evidence supports or refutes a claim.
 
 ## ✨ Features
 
-- 🔎 Search a claim against the demo corpus with BM25, in the browser or through the local app.
+- 🔎 Search 5,183 scientific abstracts on the live Python backend with BM25, TF-IDF, MiniLM int8 dense retrieval or hybrid RRF; the local/static fixtures also support standalone BM25.
 - 🧾 Inspect ranked passage candidates and their retrieval signals.
 - 👤 Mark passages for human review as supports, contradicts, partial, or insufficient.
 - 📊 Compare BM25, unigram TF-IDF, MiniLM dense retrieval, hybrid RRF and cross-encoder reranking on the SciFact development split.
@@ -36,28 +36,31 @@ The live and local interactive demos use a fictional six-passage corpus. The Sci
 - 🔐 The browser demo makes searches on-device; no account, API key, remote inference, or saved claims are used.
 - ⚖️ Keep dataset attribution separate from the MIT license for the project code.
 
-The demo papers, claims, values, and labels are fictional interface fixtures. They are not scientific sources and their scores are not empirical research results. The browser demo's review labels are temporary and disappear when the page is closed or refreshed unless the reviewer explicitly exports a JSON file.
+The static and local fixture demo papers, claims, values, and labels are fictional interface fixtures. They are not scientific sources and their scores are not empirical research results. The browser demo's review labels are temporary and disappear when the page is closed or refreshed unless the reviewer explicitly exports a JSON file.
 
 ## 🛠️ Technology Stack
 
 | Area | Technology |
 |---|---|
 | Language | Python 3.10+ (primary backend, retrieval, evaluation, review CLI and site build) |
-| Server | Python standard-library `http.server` |
+| Server | Flask and Gunicorn for live retrieval; Python standard-library `http.server` for local fixture |
 | Retrieval | BM25, unigram TF-IDF, optional Sentence Transformer dense embeddings, reciprocal-rank fusion, optional cross-encoder reranking |
 | Interface | HTML, CSS, and vanilla JavaScript |
 | Evaluation | SciFact dev split; Recall@k and MRR@k |
-| Deployment | GitHub Pages and GitHub Actions |
+| Deployment | Render (free Docker web service), GitHub Pages fallback and GitHub Actions |
 | Tests | Python `unittest` and GitHub Actions |
 
-No third-party Python packages are required for the live/local BM25 demo or standard test suite. For neural experiments, install the pinned optional dependency with `python -m pip install -r requirements-dense.txt`; the selected embedding and reranker models download on first run.
+No third-party Python packages are required for the static/local BM25 fixture or core test suite. The live service uses Flask, NumPy, ONNX Runtime and tokenizers (see `requirements-hosted.txt`). For neural experiments, install the pinned optional dependency with `python -m pip install -r requirements-dense.txt`; the selected embedding and reranker models download on first run.
 
 ## 🧭 Architecture
 
-The live browser demo loads the fictional fixture corpus and ranks it locally in the browser. The local interface sends a claim to the Python server, which returns BM25 candidates. In both demos, relevance is only a retrieval signal and not a support verdict. SciFact evaluation runs separately over its abstract corpus.
+The instant GitHub Pages fallback loads the fictional fixture corpus and ranks it locally in the browser. The Render service runs four real ranking methods on the complete SciFact corpus; an integrity-pinned build precomputes normalized 384-dimensional ONNX MiniLM embeddings. The local interface sends a claim to the Python server, which returns BM25 candidates. In both demos, relevance is only a retrieval signal and not a support verdict. SciFact evaluation runs separately over its abstract corpus.
 
 ```text
-Live demo
+Hosted application
+Browser UI → Flask API → BM25 / TF-IDF / MiniLM ONNX / hybrid RRF → SciFact abstracts → Human review
+
+Static fallback
 Browser UI → In-browser BM25 → Fictional passages → Human review
 
 Local demo
@@ -108,7 +111,13 @@ JavaScript is retained for browser rendering and the standalone GitHub Pages BM2
 
 ## 🚀 Try the Live Demo
 
-Open [prannoychandola.github.io/claimscope](https://prannoychandola.github.io/claimscope/). The hosted page runs the BM25 search in your browser using the fictional six-passage corpus. No query or review label is sent to a server or automatically saved.
+**[Open live ClaimScope](https://claimscope-live.onrender.com/)** · [Service health](https://claimscope-live.onrender.com/api/health) · [Hosted architecture and reproduction](docs/HOSTED.md) · [ONNX dev benchmark](benchmarks/scifact-hosted-onnx-dev-2026-12-19.json)
+
+The free Render deployment uses the real SciFact corpus and real Python lexical/neural inference. Choose BM25, TF-IDF, quantized MiniLM or hybrid RRF, submit a sample claim, inspect source-linked abstract excerpts and record manual verdicts. The app does not persist claims or labels. The public ONNX int8 hybrid achieved **0.8982 Recall@5** (BM25 **0.8719**) on 188 evidence-bearing dev claims and all 5,183 abstracts. This is a distinct measured benchmark, not the original full-precision CrossEncoder result. Public cross-encoder inference is not enabled.
+
+**Verified 19 December 2026:** Render built all 5,183 normalized 384-dimensional embeddings; live BM25, TF-IDF, neural and hybrid searches and manual labeling worked; 36 local Python tests and 3 browser parity tests passed, and [CI](https://github.com/prannoychandola/claimscope/actions/runs/50399486066) passed. Free service cold starts, bounded inference concurrency and shared usage quotas apply.
+
+**Instant fallback:** [GitHub Pages](https://prannoychandola.github.io/claimscope/) runs BM25 entirely in the browser over six fictional passages and needs no server.
 
 ## 🖥️ Run Locally
 
@@ -184,9 +193,9 @@ ClaimScope's code is released under the [MIT License](LICENSE). SciFact has sepa
 
 ## 🔬 Method and Limitations
 
-BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The local research toolkit also provides optional normalized Sentence Transformer cosine retrieval, BM25/TF-IDF plus dense reciprocal-rank fusion, and a bounded optional cross-encoder reranker. These neural paths are separate from the static browser demo. The completed neural SciFact report links the measured configuration, input hashes, retrieval scores, uncertainty and CPU latency. A high retrieval score means lexical relevance, not that a passage supports a claim.
+BM25 uses term frequency and document length; TF-IDF ranks sparse unigram vectors by cosine similarity. The local research toolkit also provides optional normalized Sentence Transformer cosine retrieval, BM25/TF-IDF plus dense reciprocal-rank fusion, and a bounded optional cross-encoder reranker. These neural paths are separate from the static browser demo; the Render service provides a separately measured quantized ONNX MiniLM and hybrid implementation. The completed neural SciFact report links the measured configuration, input hashes, retrieval scores, uncertainty and CPU latency. A high retrieval score means lexical relevance, not that a passage supports a claim.
 
-The live browser page and local app both use fictional demo passages. Review labels are not persisted automatically. Benchmark scores are from the dev split; the neural report includes query-bootstrap confidence intervals and paired NDCG@5 randomization tests. The official SciFact test labels are not public.
+The static GitHub Pages page and local standard-library app use fictional demo passages; the live Render app uses actual SciFact abstracts. Review labels are not persisted automatically. Benchmark scores are from the dev split; the neural report includes query-bootstrap confidence intervals and paired NDCG@5 randomization tests. The official SciFact test labels are not public.
 
 ## 👨‍💻 Author
 
